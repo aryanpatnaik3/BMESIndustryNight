@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = 'http://localhost:4321'
 ROUTES = ['/', '/companies/', '/companies/register/', '/students/',
-          '/students/cardiovance-medical/', '/students/anchorline-health-analytics/', '/404']
+          '/students/abbott/', '/students/orsynx/', '/404']
 WIDTHS = [390, 1440]
 label = sys.argv[1] if len(sys.argv) > 1 else 'run'
 out = pathlib.Path('screenshots') / label

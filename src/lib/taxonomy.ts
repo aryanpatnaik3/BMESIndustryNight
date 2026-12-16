@@ -7,9 +7,11 @@ export const industries = [
   'Consulting',
   'Research',
   'Digital Health',
+  'Hospital & Health System',
+  'Education',
+  'Recruiting',
   'Other',
 ] as const;
 export const sizes = ['Startup', 'Mid-size', 'Enterprise'] as const;
-export const tierNames = ['Platinum', 'Gold', 'Silver', 'Standard'] as const;
 export const positionTypes = ['Internship', 'Full-time', 'Co-op', 'Research'] as const;
 export const positionStatuses = ['Open now', 'Opening soon', 'Future'] as const;

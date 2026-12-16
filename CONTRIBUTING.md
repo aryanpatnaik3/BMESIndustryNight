@@ -4,77 +4,87 @@ You don't need to be a web developer to update this site. Almost everything live
 
 | What | Where |
 |---|---|
-| Date, venue, deadlines, tiers and pricing, FAQ, schedule, testimonials, contact, registration form link | `src/data/event.ts` |
-| One file per attending company | `src/content/companies/*.md` |
+| Date, venue, schedule, what's included, FAQ, contacts, registration form link, launch/live switch | `src/data/event.ts` |
+| One file per company (this year's and last year's) | `src/content/companies/*.md` |
+| Company logos | `public/companies/` |
 | Brand colors | `src/styles/global.css` (the `@theme` block at the top) |
 
-Search the repo for `TODO` to find every placeholder that still needs a real value.
+Search the repo for `TODO` to find anything that still needs confirming.
 
 ## Run it locally
 
 ```bash
+export PATH=~/.local/node/bin:$PATH   # if Node isn't on your PATH
 pnpm install
 pnpm dev        # http://localhost:4321
 pnpm check      # type-check and validate company files
 pnpm build      # production build in dist/
 ```
 
+## Launch phase vs live phase
+
+`phase` in `src/data/event.ts` controls what the site shows:
+
+- **`'launch'`** (now): the home floor plan shows every table open, the student gallery shows
+  last year's companies (`pastYear`), and the student table map is hidden.
+- **`'live'`**: once companies sign up, add their files with `year: 2027` (and `table:` numbers when
+  assigned), then switch to `'live'`. The gallery shows this year's companies, booked tables
+  appear on the floor plan, and the maps come back.
+
 ## Add a company
 
-1. Copy an existing file in `src/content/companies/`, for example `cardiovance-medical.md`, and rename it. The filename becomes the URL: `acme-bio.md` → `/students/acme-bio/`.
-2. Edit the frontmatter (the part between the `---` lines):
+1. Copy an existing file in `src/content/companies/`, for example `abbott.md`, and rename it. The
+   filename becomes the URL: `acme-bio.md` → `/students/acme-bio/`.
+2. Put the logo in `public/companies/` (PNG, SVG or WebP, ideally on a white or transparent
+   background).
+3. Edit the frontmatter (the part between the `---` lines). Only `name`, `tagline`, `website`,
+   `industry` and `year` are required:
 
 ```yaml
 name: Acme Bio
-tagline: One sentence, under 110 characters.
+tagline: One sentence, under 180 characters.
 website: https://acme.example.com
-logo: /logos/acme-bio.svg        # optional: put the file in public/logos/
+logo: /companies/acme-bio.webp   # optional; without one, a monogram is drawn
 logoAlt: Acme Bio logo           # required if you add a logo
-brandColor: '#22468E'            # used for the monogram when there's no logo
-industry: Biotech                # Medical Devices | Pharma | Biotech | Diagnostics | Consulting | Research | Other
-size: Startup                    # Startup | Mid-size | Enterprise
-hqLocation: Irvine, CA
-majorsSought: [Biomedical Engineering, Chemical Engineering]
-tier: Gold                       # Platinum | Gold | Silver | Standard
+industry: Biotech                # Medical Devices | Pharma | Biotech | Diagnostics | Consulting | Research
+                                 # | Digital Health | Hospital & Health System | Education | Recruiting | Other
+year: 2027                       # 2027 = attending this year; 2026 = a past company
+size: Enterprise                 # optional: Startup | Mid-size | Enterprise
+hqLocation: Irvine, CA           # optional
+majorsSought: [Biomedical Engineering, Mechanical Engineering]   # optional
 table: 9                         # optional until tables are assigned (1–32)
-year: 2027                       # must match event.year to appear
-positions:
+positions:                       # optional
   - title: R&D Intern
     type: Internship             # Internship | Full-time | Co-op | Research
     status: Open now             # Open now | Opening soon | Future
-    location: Irvine, CA
     link: https://acme.example.com/jobs/123
-    deadline: Mar 1, 2027        # "Mon D, YYYY" shows as "Apply by …"; any other text shows as-is
-representatives:                 # leave as [] until the company confirms; the page shows "coming soon"
+representatives:                 # optional; the page shows "coming soon" until filled in
   - name: Jane Doe
     title: University Recruiter
     linkedin: https://www.linkedin.com/in/janedoe
-    email: jane@acme.example.com
-    uciAlum: true
 ```
 
-3. Write the "About" text as normal paragraphs below the closing `---`.
-4. Run `pnpm check`. If a field is missing or misspelled, it tells you which file and field.
+4. Write the "About" text as normal paragraphs below the closing `---`.
+5. Run `pnpm check`. If a field is missing or misspelled, it tells you which file and field.
 
 ## Roll over to a new year
 
-1. In `src/data/event.ts`, update `year`, the dates, `deadlines`, `stats`, tiers and the registration form URLs.
-2. Either delete last year's company files, or keep them for the record: only files whose `year` matches `event.year` are shown.
-3. Update the testimonials if you have new ones.
+1. In `src/data/event.ts`, update `year`, the dates, `pastYear`, `stats` and the registration form URL,
+   and set `phase` back to `'launch'`.
+2. Keep last year's company files: they become the "past companies" preview.
 
 ## Registration form
 
-Create the Google Form, then set both URLs in `src/data/event.ts`:
-- `registrationFormUrl`: the normal `…/viewform` link
-- `registrationEmbedUrl`: the same link ending in `?embedded=true`
-
-Until the placeholder `EXAMPLE_FORM_ID` is replaced, the register page shows an "email us to reserve a table" panel instead of a broken embed.
+Set `registrationFormUrl` in `src/data/event.ts` to the form's normal `…/viewform` link. The
+register page links to it in a new tab. (The form asks for a Google sign-in because it has a file
+upload, and Google won't show sign-in pages inside an embedded frame.) Without a form URL, the
+register page shows an "email us to register" panel instead.
 
 ## Branding
 
 Source art lives in `branding/Graphic Design/`. After changing a logo there, run
 `python3 scripts/make-brand-assets.py` (crops it into `public/brand/` and rebuilds the favicons),
-then `python3 scripts/make-assets.py` (share image and sponsorship packet). Brand colors are the
+then `python3 scripts/make-assets.py` (the share image). Brand colors are the
 tokens at the top of `src/styles/global.css`.
 
 ## Design system

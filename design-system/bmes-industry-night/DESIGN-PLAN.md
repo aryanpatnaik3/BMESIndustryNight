@@ -11,7 +11,7 @@ This plan works within `MASTER.md` and its Project Overrides. It follows the fro
 ## The one memorable thing: the floor plan
 The most characteristic object of a career fair is its **floor plan**: the map of numbered tables that recruiters ask about ("where's my table?") and students carry around ("where's Cardiovance?").
 
-- **Home hero:** a large, precise SVG floor plan of the ballroom. Tables are drawn as blue rectangles numbered in tabular figures, some carrying company monograms. One open table glows gold, labelled "Your table". It doubles as the hero visual and as the value proposition: *there's a spot here for you.*
+- **Home hero:** a large, precise SVG floor plan of the ballroom. Tables are drawn as blue rectangles numbered in tabular figures, some carrying company monograms. One open table glows BMES green, labelled "Could be yours". It doubles as the hero visual and as the value proposition: *there's a spot here for you.*
 - **One load-in moment:** tables "fill" in sequence (staggered opacity, about 600ms in total). Under reduced motion they render filled with no animation.
 - **Elsewhere:** the motif recurs quietly. Each company card and detail page shows its **table number** as a small plan marker. The For Companies logistics section uses the same plan, annotated with entrance, check-in and load-in.
 
@@ -67,15 +67,20 @@ over the footer, and nowhere else. The logo art is white, so it only sits on ink
 ```
 
 ### For Companies `/companies`
+The event is free for companies, so the page leads with "free and accommodating" rather than pricing.
 ```
- header band (tint): H1 "Exhibit at Industry Night", 2-line pitch, CTA + packet download, key dates panel at right
- sponsorship tiers: comparison table (rows = benefits, cols = 4 tiers); mobile → stacked tier panels
- how to register: 4 numbered steps (true sequence) with deadline chips
- logistics: 2-col — left definition list (date, venue, load-in, parking, provided, dress), right annotated floor plan + map link
- what we need from you: checklist
- FAQ accordion (native <details>) + contact card (Industry Chair)
+ header band (tint): H1 "Exhibit at Industry Night. It's free.", pitch, Register + Email us, "At a glance" card (date, time, check-in, venue, Cost: Free)
+ past attendees: strip of 2026 company logos + "See all 20"
+ everything's included, for free: big "$0" + grid of what each company gets (table, chairs, tablecloth, student page)
+ what to bring: checklist (tablecloth if possible, pamphlets/handouts, recruiting info)
+ how to register: 3 numbered steps (form with insurance form → email confirmation → 3:30 check-in) + "have these ready"
+ logistics: definition list + map link (no floor plan: the room layout isn't confirmed)
+ FAQ accordion (native <details>) + contact card (Industry Correspondents, bmes@uci.edu)
+ closing CTA band
 ```
-`/companies/register` shows a short checklist on the left and the embedded Google Form on the right (stacked on mobile), with an "Open the form in a new tab" fallback.
+`/companies/register` shows a checklist on the left and a card that opens the Google Form in a new tab (the form needs a Google sign-in for its file upload, which can't be framed).
+
+**Launch phase:** until sign-ups arrive (`phase: 'launch'` in `src/data/event.ts`), the home floor plan shows every table open, the student gallery shows the 2026 companies, and the student table map is hidden.
 
 ### For Students `/students`
 ```

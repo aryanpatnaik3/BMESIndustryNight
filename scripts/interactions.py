@@ -43,51 +43,55 @@ with sync_playwright() as p:
         return pg
 
     # Gallery
-    def gallery_search_roles():
+    # Gallery (launch phase: the 20 companies from 2026)
+    def gallery_search():
         pg = page()
         pg.goto(BASE + '/students/')
-        pg.fill('#company-search', 'intern')
-        expect(pg.get_by_text('Showing all 12 companies')).to_be_hidden()
-        assert pg.locator('#company-search').input_value() == 'intern'
+        expect(pg.get_by_text('Showing all 20 companies')).to_be_visible()
+        pg.fill('#company-search', 'neuro')
         count = pg.locator('ul.grid > li').count()
-        assert count >= 5, f'"intern" matched only {count}'
-        pg.fill('#company-search', 'mechanical engineering')
-        assert pg.locator('ul.grid > li').count() >= 3
-    check('search matches roles and majors', gallery_search_roles)
+        assert 2 <= count < 20, f'"neuro" matched {count}'
+        pg.fill('#company-search', 'orthopedic spine')
+        expect(pg.get_by_role('heading', name='Orthofix')).to_be_visible()
+    check('search matches company descriptions', gallery_search)
 
     def gallery_url_state():
         pg = page()
         pg.goto(BASE + '/students/')
         pg.get_by_role('button', name='Biotech').click()
-        pg.select_option('#sort', 'name')
-        assert 'industry=Biotech' in pg.url and 'sort=name' in pg.url, pg.url
+        assert 'industry=Biotech' in pg.url, pg.url
         pg.reload()
-        expect(pg.get_by_text('Showing 3 of 12 companies')).to_be_visible()
+        expect(pg.get_by_text('Showing 2 of 20 companies')).to_be_visible()
         expect(pg.get_by_role('button', name='Biotech')).to_have_attribute('aria-pressed', 'true')
-    check('filters and sort persist in the URL', gallery_url_state)
+    check('filters persist in the URL', gallery_url_state)
 
-    def gallery_empty_hint():
+    def gallery_past_mode():
         pg = page()
-        pg.goto(BASE + '/students/?sort=open')
-        pg.fill('#company-search', 'co-ops')
-        if pg.locator('ul.grid > li').count() == 0:
-            pg.get_by_role('button', name='Show co-op roles').click()
-            assert 'type=Co-op' in pg.url
+        pg.goto(BASE + '/students/')
+        assert pg.locator('#sort').is_hidden(), 'sort should be hidden for past companies'
+        assert pg.locator('#major').count() == 0, 'major filter should be hidden'
+        expect(pg.get_by_label('Hiring now')).to_be_hidden()
+        expect(pg.get_by_text('Attended 2026').first).to_be_visible()
+        assert pg.get_by_role('heading', name='Find them on the floor').count() == 0, 'map should be hidden'
+    check('past-company gallery hides roles, sort and map', gallery_past_mode)
+
+    def gallery_empty_state():
+        pg = page()
+        pg.goto(BASE + '/students/')
         pg.fill('#company-search', 'zzzz')
         expect(pg.get_by_text(re.compile(r'^No companies match “zzzz”'))).to_be_visible()
         pg.get_by_role('button', name='Clear search and filters').click()
-        expect(pg.get_by_text('Showing all 12 companies')).to_be_visible()
-        assert 'sort=open' in pg.url, 'clearing should keep the sort'
-    check('empty state names the term and keeps sort', gallery_empty_hint)
+        expect(pg.get_by_text('Showing all 20 companies')).to_be_visible()
+    check('empty state names the term and clears', gallery_empty_state)
 
     def gallery_save():
         pg = page()
         pg.goto(BASE + '/students/')
-        pg.get_by_role('button', name='Save Cardiovance Medical to your list').click()
-        expect(pg.get_by_role('button', name='Saved. Remove Cardiovance Medical from your list')).to_be_visible()
+        pg.get_by_role('button', name='Save Abbott to your list').click()
+        expect(pg.get_by_role('button', name='Saved. Remove Abbott from your list')).to_be_visible()
         pg.get_by_label('My saved companies').check()
-        expect(pg.get_by_text('Showing 1 of 12 companies')).to_be_visible()
-        pg.goto(BASE + '/students/cardiovance-medical/')
+        expect(pg.get_by_text('Showing 1 of 20 companies')).to_be_visible()
+        pg.goto(BASE + '/students/abbott/')
         expect(pg.get_by_role('button', name='Saved to my list')).to_be_visible()
         pg.get_by_role('button', name='Saved to my list').click()
         expect(pg.get_by_role('button', name='Save to my list')).to_be_visible()
@@ -100,9 +104,8 @@ with sync_playwright() as p:
         expect(btn).to_have_attribute('aria-expanded', 'false')
         btn.click()
         expect(btn).to_have_attribute('aria-expanded', 'true')
-        assert pg.locator('#major').count() == 1, 'duplicate #major'
         pg.locator('#company-filters').get_by_role('button', name='Biotech').click()
-        pg.get_by_role('button', name='Show 3 companies').click()
+        pg.get_by_role('button', name='Show 2 companies').click()
         expect(btn).to_have_attribute('aria-expanded', 'false')
     check('mobile filter panel opens, applies, and closes', mobile_filters)
 
@@ -125,22 +128,31 @@ with sync_playwright() as p:
         assert pg.locator('header a', has_text='Register').filter(visible=True).count() == 0
     check('no register CTA in the mobile header on student pages', student_header_cta)
 
-    def tier_to_register():
+    def register_form():
         pg = page()
         pg.goto(BASE + '/companies/')
-        pg.get_by_role('link', name='Choose Platinum').first.click()
-        pg.wait_for_url('**/companies/register/?tier=platinum')
-        expect(pg.get_by_text('Tier selected: Platinum')).to_be_visible()
-        href = pg.locator('#reserve-email').get_attribute('href')
-        assert 'Tier%3A%20Platinum' in href, href
-    check('tier choice carries into the reservation email', tier_to_register)
+        pg.get_by_role('link', name='Register your company').first.click()
+        pg.wait_for_url('**/companies/register/')
+        link = pg.get_by_role('link', name=re.compile('Open the registration form'))
+        href = link.get_attribute('href')
+        assert href.startswith('https://docs.google.com/forms/') and href.endswith('/viewform'), href
+        assert link.get_attribute('target') == '_blank'
+    check('register page links to the Google Form', register_form)
 
-    def map_links():
+    def free_event_copy():
         pg = page()
-        pg.goto(BASE + '/students/')
-        pg.get_by_role('link', name='Table 18: NeuroLattice').click()
-        pg.wait_for_url('**/students/neurolattice/')
-    check('student map tables link to company pages', map_links)
+        pg.goto(BASE + '/')
+        legend = pg.get_by_role('list', name='Floor plan key').inner_text()
+        assert 'Booked' not in legend, legend
+        expect(pg.get_by_text('Every table is open, and it’s free')).to_be_visible()
+        for route in ['/', '/companies/', '/companies/register/', '/students/', '/students/abbott/']:
+            pg.goto(BASE + route)
+            text = pg.inner_text('body')
+            prices = [m for m in re.findall(r'\$\d[\d,]*', text) if m != '$0']
+            assert not prices, f'{route}: {prices}'
+            for stale in ['Platinum', 'Silver', 'Thursday', '5:30', 'sponsor', 'résumé book']:
+                assert stale not in text, f'{route}: found "{stale}"'
+    check('launch version: no bookings, prices or tiers', free_event_copy)
 
     def countdown():
         pg = page()
@@ -152,13 +164,13 @@ with sync_playwright() as p:
         ctx = b.new_context(java_script_enabled=False)
         pg = ctx.new_page()
         pg.goto(BASE + '/students/')
-        assert pg.locator('ul.grid > li').count() == 12
+        assert pg.locator('ul.grid > li').count() == 20
     check('gallery lists all companies without JavaScript', no_js_gallery)
 
     def links_resolve():
         pg = page()
         seen = set()
-        for route in ['/', '/companies/', '/companies/register/', '/students/', '/students/cardiovance-medical/', '/404']:
+        for route in ['/', '/companies/', '/companies/register/', '/students/', '/students/abbott/', '/students/orsynx/', '/404']:
             pg.goto(BASE + route)
             for href in pg.eval_on_selector_all('a[href^="/"]', 'els => els.map(e => e.getAttribute("href"))'):
                 seen.add(href.split('#')[0].split('?')[0])

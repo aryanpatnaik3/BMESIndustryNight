@@ -1,9 +1,9 @@
 import { registrationSteps } from '@/data/event';
 
-/** A true four-step sequence, so numbered markers are appropriate here. */
+/** A true step-by-step sequence, so numbered markers are appropriate here. */
 export default function RegistrationSteps() {
   return (
-    <ol className="grid gap-8 md:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+    <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
       {registrationSteps.map((s, i) => (
         <li key={s.title} className="border-t-2 border-ink pt-5">
           <span

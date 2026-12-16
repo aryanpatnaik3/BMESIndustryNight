@@ -3,7 +3,7 @@ import { schedule } from '@/data/event';
 /** The evening's schedule. A true sequence, so it is numbered by time. */
 export default function Timeline() {
   return (
-    <ol className="relative grid gap-0 md:grid-cols-5">
+    <ol className="relative grid gap-0 md:grid-cols-3">
       {schedule.map((s, i) => (
         <li key={s.time} className="relative flex gap-4 pb-8 md:flex-col md:gap-0 md:pb-0 md:pr-6">
           {/* rail */}

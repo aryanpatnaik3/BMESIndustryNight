@@ -1,13 +1,14 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { event } from '@/data/event';
+import { site } from '@/data/event';
 
 export type CompanyEntry = CollectionEntry<'companies'>;
 
-export const tierRank: Record<string, number> = { Platinum: 0, Gold: 1, Silver: 2, Standard: 3 };
-
-/** Companies attending this year's event, sorted alphabetically. */
-export async function getCompanies(): Promise<CompanyEntry[]> {
-  const all = await getCollection('companies', (c) => c.data.year === event.year);
+/**
+ * Companies shown in the student gallery, sorted alphabetically: this year's in the live
+ * phase, last year's in the launch phase (see `phase` in src/data/event.ts).
+ */
+export async function getCompanies(year: number = site.galleryYear): Promise<CompanyEntry[]> {
+  const all = await getCollection('companies', (c) => c.data.year === year);
   return all.sort((a, b) => a.data.name.localeCompare(b.data.name));
 }
 
@@ -17,9 +18,9 @@ export type GalleryCompany = {
   name: string;
   tagline: string;
   industry: string;
-  size: string;
-  hqLocation: string;
-  tier: string;
+  size?: string;
+  hqLocation?: string;
+  year: number;
   table?: number;
   brandColor: string;
   logo?: string;
@@ -41,7 +42,7 @@ export function toGalleryCompany(c: CompanyEntry): GalleryCompany {
     industry: d.industry,
     size: d.size,
     hqLocation: d.hqLocation,
-    tier: d.tier,
+    year: d.year,
     table: d.table,
     brandColor: d.brandColor,
     logo: d.logo,
@@ -54,7 +55,7 @@ export function toGalleryCompany(c: CompanyEntry): GalleryCompany {
       d.name,
       d.tagline,
       d.industry,
-      d.hqLocation,
+      d.hqLocation ?? '',
       ...d.majorsSought,
       ...d.positions.flatMap((p) => [p.title, p.type]),
       ...d.representatives.map((r) => r.title),

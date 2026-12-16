@@ -1,41 +1,28 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Checklist from '@/components/Checklist';
-import DeadlineList from '@/components/DeadlineList';
 import Icon from '@/components/Icon';
-import { event, tiers, formReady } from '@/data/event';
-import { formatPrice } from '@/lib/format';
+import { event, formReady, companyChecklist } from '@/data/event';
 
-const beforeYouStart = [
-  'Which tier you want (you can change it until your invoice is paid)',
-  'A point of contact for invoices and logistics',
-  'Roughly how many representatives you’ll bring',
-  'Your billing address, or UCI vendor number if you have one',
-];
-
-// Until the Google Form is live, a prefilled email collects the same information.
-const mailBody = (tier: string) =>
-  [
-    `Hi ${event.contact.name.split(' ')[0]},`,
-    '',
-    `We’d like to reserve a table at ${event.name} ${event.year}.`,
-    '',
-    'Company name: ',
-    `Tier: ${tier}`,
-    'Point of contact (name, email, phone): ',
-    'Number of representatives: ',
-    'Billing address or UCI vendor number: ',
-    '',
-    'Thanks!',
-  ].join('\n');
-const mailto = (tier: string) =>
-  `mailto:${event.contact.email}?subject=${encodeURIComponent(`${event.name} ${event.year}: table reservation`)}&body=${encodeURIComponent(mailBody(tier))}`;
-const tierMailtos = Object.fromEntries(tiers.map((t) => [t.name.toLowerCase(), mailto(t.name)]));
+// Fallback for when no form URL is set: a prefilled email collects the same information.
+const mailBody = [
+  'Hi BMES Industry team,',
+  '',
+  `We’d like to register for ${event.name} ${event.year}.`,
+  '',
+  'Company name: ',
+  'Point of contact (name, email, phone): ',
+  'Representatives attending: ',
+  'Anything you need from us: ',
+  '',
+  'Thanks!',
+].join('\n');
+const mailto = `mailto:${event.contact.email}?subject=${encodeURIComponent(`${event.name} ${event.year}: company registration`)}&body=${encodeURIComponent(mailBody)}`;
 ---
 
 <BaseLayout
   title="Register your company"
-  description={`Register your company for BMES Industry Night, ${event.dateLong}. Tables from ${formatPrice(event.minTablePrice)}.`}
+  description={`Register your company for BMES Industry Night, ${event.dateLong}. Free for companies.`}
 >
   <section class="border-b border-rule bg-tint">
     <div class="page py-10 sm:py-14">
@@ -61,9 +48,8 @@ const tierMailtos = Object.fromEntries(tiers.map((t) => [t.name.toLowerCase(), m
         Register your company
       </h1>
       <p class="mt-4 max-w-2xl text-lg text-slate">
-        {formReady
-          ? 'It takes about five minutes. We’ll email your invoice within three business days, and confirm your table a week before the event.'
-          : 'Our online form opens soon. Until then, reserve by email and we’ll hold your table. We confirm within one business day.'}
+        Registration is free. Fill out a short Google Form with your company’s basic information and
+        an insurance form, and we’ll confirm by email.
       </p>
     </div>
   </section>
@@ -75,104 +61,81 @@ const tierMailtos = Object.fromEntries(tiers.map((t) => [t.name.toLowerCase(), m
           <h2 class="text-xl">Before you start</h2>
           <p class="mt-2 text-[0.9375rem] text-slate">Have these ready:</p>
           <div class="mt-4">
-            <Checklist items={beforeYouStart} />
+            <Checklist items={companyChecklist} />
           </div>
         </div>
         <div class="border-t border-rule pt-8">
-          <h2 class="text-xl">Tiers at a glance</h2>
-          <ul class="mt-4 divide-y divide-rule">
-            {tiers.map((t) => (
-              <li class="flex items-baseline justify-between gap-4 py-2.5">
-                <span class="font-display font-semibold">{t.name}</span>
-                <span class="num font-display text-lg font-semibold">{formatPrice(t.price)}</span>
-              </li>
-            ))}
+          <h2 class="text-xl">What you get, free</h2>
+          <ul class="mt-4 list-disc space-y-2 pl-5 text-ink marker:text-brand">
+            <li>A 6 ft × 30 in table and two chairs</li>
+            <li>A tablecloth if you can’t bring one</li>
+            <li class="num">
+              Check-in from {event.checkInTime}; doors open at {event.startTime}
+            </li>
           </ul>
-          <a
-            href="/companies/#tiers"
-            class="mt-3 inline-flex min-h-11 items-center font-display font-semibold text-brand hover:underline"
-          >
-            Compare what each tier includes
-          </a>
+        </div>
+        <div class="border-t border-rule pt-8">
+          <h2 class="text-xl">Questions?</h2>
+          <p class="mt-2 text-slate">
+            Email our Industry Correspondents, {event.contact.names.join(' and ')}, at{' '}
+            <a
+              href={`mailto:${event.contact.email}`}
+              class="font-semibold break-all text-brand underline underline-offset-4"
+            >
+              {event.contact.email}
+            </a>
+            .
+          </p>
         </div>
       </aside>
 
-      <div class="order-first space-y-8 lg:order-none">
+      <div class="order-first lg:order-none">
         {formReady ? (
-          <div>
-            <div class="overflow-hidden rounded-[var(--radius-tile)] border border-rule bg-white">
-              <iframe
-                src={event.registrationEmbedUrl}
-                title="BMES Industry Night company registration form"
-                class="block h-[1400px] w-full"
-                loading="lazy"
-              >
-                  Loading the registration form…
-                </iframe>
-            </div>
-            <p class="mt-4 text-[0.9375rem] text-slate">
-              Form not loading?{' '}
+          <div class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 shadow-[var(--shadow-raise)] sm:p-10">
+            <h2 class="text-2xl">Fill out the registration form</h2>
+            <p class="mt-3 max-w-prose text-slate">
+              The form opens in a new tab and takes a few minutes. It asks for your company’s
+              basic information and your insurance form.
+            </p>
+            <a
+              href={event.registrationFormUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-btn)] bg-accent px-6 font-display text-lg font-semibold text-ink hover:bg-accent-deep"
+            >
+              Open the registration form
+              <Icon name="external" className="size-5" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+            <p class="mt-4 max-w-prose text-[0.9375rem] text-slate">
+              Google asks you to sign in before you can upload files. If you can’t use a Google
+              account, email{' '}
               <a
-                href={event.registrationFormUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="font-semibold text-brand underline underline-offset-4"
+                href={mailto}
+                class="font-semibold break-all text-brand underline underline-offset-4"
               >
-                Open the form in a new tab<span class="sr-only"> (opens in a new tab)</span>
-              </a>
+                {event.contact.email}
+              </a>{' '}
+              and we’ll register you another way.
             </p>
           </div>
         ) : (
           <div class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 shadow-[var(--shadow-raise)] sm:p-10">
-            <h2 class="text-2xl">Reserve your table by email</h2>
+            <h2 class="text-2xl">Register by email</h2>
             <p class="mt-3 max-w-prose text-slate">
-              The button opens an email with everything we need already laid out. Fill in the blanks
-              and send it, and we’ll hold your table and send your invoice when registration opens.
+              The button opens an email with everything we need laid out. Fill in the blanks and
+              send it, and we’ll confirm your spot.
             </p>
-            <p
-              id="chosen-tier"
-              class="mt-4 hidden font-display font-semibold text-ink"
-              aria-live="polite"
-            ></p>
             <a
-              id="reserve-email"
-              href={mailto('Gold')}
+              href={mailto}
               class="mt-6 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-btn)] bg-accent px-5 font-display font-semibold text-ink hover:bg-accent-deep"
             >
               <Icon name="mail" className="size-5" />
-              Email to reserve a table
+              Email to register
             </a>
-            <p class="mt-4 text-[0.9375rem] text-slate">
-              Or write to {event.contact.name} directly at{' '}
-              <a
-                href={`mailto:${event.contact.email}`}
-                class="font-semibold break-all text-brand underline underline-offset-4"
-              >
-                {event.contact.email}
-              </a>
-              .
-            </p>
           </div>
         )}
-        <div class="rounded-[var(--radius-tile)] border border-rule p-6 sm:p-8">
-          <h2 class="text-xl">Deadlines</h2>
-          <div class="mt-4">
-            <DeadlineList />
-          </div>
-        </div>
       </div>
     </div>
   </section>
-
-  <script is:inline define:vars={{ tierMailtos }}>
-    // Carry the tier chosen on the tiers table (?tier=gold) into the reservation email.
-    const tier = new URLSearchParams(location.search).get('tier');
-    const link = document.getElementById('reserve-email');
-    if (tier && link && tierMailtos[tier]) {
-      link.href = tierMailtos[tier];
-      const note = document.getElementById('chosen-tier');
-      note.textContent = 'Tier selected: ' + tier.charAt(0).toUpperCase() + tier.slice(1);
-      note.classList.remove('hidden');
-    }
-  </script>
 </BaseLayout>

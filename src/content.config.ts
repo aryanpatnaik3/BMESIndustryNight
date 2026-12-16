@@ -2,14 +2,14 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-import { industries, sizes, tierNames, positionTypes, positionStatuses } from './lib/taxonomy';
+import { industries, sizes, positionTypes, positionStatuses } from './lib/taxonomy';
 
 const companies = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/companies' }),
   schema: z
     .object({
       name: z.string(),
-      tagline: z.string().max(110),
+      tagline: z.string().max(180),
       website: z.url(),
       /** Optional path to a logo in /public. Without one, a monogram is drawn from `brandColor`. */
       logo: z.string().optional(),
@@ -19,10 +19,9 @@ const companies = defineCollection({
         .regex(/^#[0-9a-fA-F]{6}$/)
         .default('#22468E'),
       industry: z.enum(industries),
-      size: z.enum(sizes),
-      hqLocation: z.string(),
-      majorsSought: z.array(z.string()).min(1),
-      tier: z.enum(tierNames).default('Standard'),
+      size: z.enum(sizes).optional(),
+      hqLocation: z.string().optional(),
+      majorsSought: z.array(z.string()).default([]),
       table: z.number().int().positive().optional(),
       positions: z
         .array(

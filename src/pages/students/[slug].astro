@@ -1,5 +1,5 @@
 ---
-import { render } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Monogram from '@/components/Monogram';
 import PositionList from '@/components/PositionList';
@@ -10,22 +10,28 @@ import FloorPlan from '@/components/FloorPlan';
 import SaveIcon from '@/components/SaveIcon';
 import { getCompanies, type CompanyEntry } from '@/lib/companies';
 import { SAVED_KEY } from '@/lib/saved';
-import { event } from '@/data/event';
+import { event, site } from '@/data/event';
 
 export async function getStaticPaths() {
-  const companies = await getCompanies();
-  const plan = companies
-    .filter((c) => c.data.table)
-    .map((c) => ({ table: c.data.table!, name: c.data.name }));
-  return companies.map((company, i) => ({
-    params: { slug: company.id },
-    props: {
-      company,
-      plan,
-      prev: companies[(i - 1 + companies.length) % companies.length],
-      next: companies[(i + 1) % companies.length],
-    },
-  }));
+  // A page for every company file, whatever its year, so links to past companies keep working
+  // after the switch to the live phase. Previous/next stay within the same year.
+  const all = await getCollection('companies');
+  const years = [...new Set(all.map((c) => c.data.year))];
+  const lists = await Promise.all(years.map((y) => getCompanies(y)));
+  return lists.flatMap((companies) => {
+    const plan = companies
+      .filter((c) => c.data.table)
+      .map((c) => ({ table: c.data.table!, name: c.data.name }));
+    return companies.map((company, i) => ({
+      params: { slug: company.id },
+      props: {
+        company,
+        plan,
+        prev: companies[(i - 1 + companies.length) % companies.length],
+        next: companies[(i + 1) % companies.length],
+      },
+    }));
+  });
 }
 
 interface Props {
@@ -39,12 +45,22 @@ const d = company.data;
 const { Content } = await render(company);
 const openNow = d.positions.filter((p) => p.status === 'Open now').length;
 const host = new URL(d.website).hostname.replace(/^www\./, '');
-const sponsor = d.tier === 'Platinum' || d.tier === 'Gold';
+/** A past attendee (launch phase): no roles, reps or table yet, so those sections are left out. */
+const past = d.year < event.year;
+const facts = [
+  { term: 'Industry', detail: d.industry },
+  ...(d.size ? [{ term: 'Company size', detail: d.size }] : []),
+  ...(d.hqLocation ? [{ term: 'Headquarters', detail: d.hqLocation }] : []),
+];
 ---
 
 <BaseLayout
   title={d.name}
-  description={`${d.name} at BMES Industry Night ${event.year}: ${d.tagline} See open roles and representatives.`}
+  description={
+    past
+      ? `${d.name} attended BMES Industry Night ${d.year}. ${d.tagline}`
+      : `${d.name} at BMES Industry Night ${event.year}: ${d.tagline} See open roles and representatives.`
+  }
 >
   <section class="border-b border-rule bg-tint">
     <div class="page py-8 sm:py-12">
@@ -66,7 +82,7 @@ const sponsor = d.tier === 'Platinum' || d.tier === 'Gold';
               href="/students/#gallery"
               class="inline-flex min-h-11 items-center hover:text-brand hover:underline"
             >
-              Attending companies
+              {past ? `${d.year} companies` : 'Attending companies'}
             </a>
           </li>
           <li aria-hidden="true">
@@ -112,32 +128,30 @@ const sponsor = d.tier === 'Platinum' || d.tier === 'Gold';
                 Saved to my list
               </span>
             </button>
-            {sponsor && (
-              <span class="inline-flex items-center rounded-full bg-accent/35 px-3 py-1 text-[0.875rem] font-semibold text-ink">
-                {d.tier} sponsor
+            {past && (
+              <span class="num inline-flex items-center rounded-full bg-accent/30 px-3 py-1 text-[0.875rem] font-semibold text-ink">
+                Attended Industry Night {d.year}
               </span>
             )}
           </div>
         </div>
       </div>
 
-      <dl class="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tile)] border border-rule bg-rule md:grid-cols-4">
-        <div class="bg-white p-4">
-          <dt class="text-[0.875rem] text-slate">Industry</dt>
-          <dd class="mt-0.5 font-display font-semibold">{d.industry}</dd>
-        </div>
-        <div class="bg-white p-4">
-          <dt class="text-[0.875rem] text-slate">Company size</dt>
-          <dd class="mt-0.5 font-display font-semibold">{d.size}</dd>
-        </div>
-        <div class="bg-white p-4">
-          <dt class="text-[0.875rem] text-slate">Headquarters</dt>
-          <dd class="mt-0.5 font-display font-semibold">{d.hqLocation}</dd>
-        </div>
+      <dl
+        class={`mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tile)] border border-rule bg-rule ${facts.length >= 3 ? 'md:grid-cols-4' : 'md:max-w-xl'}`}
+      >
+        {facts.map((f) => (
+          <div class="bg-white p-4">
+            <dt class="text-[0.875rem] text-slate">{f.term}</dt>
+            <dd class="mt-0.5 font-display font-semibold">{f.detail}</dd>
+          </div>
+        ))}
         <div class="bg-white p-4">
           <dt class="text-[0.875rem] text-slate">At Industry Night</dt>
           <dd class="mt-0.5">
-            {d.table ? (
+            {past ? (
+              <span class="num font-display font-semibold">Attended {d.year}</span>
+            ) : d.table ? (
               <TableMarker table={d.table} />
             ) : (
               <span class="font-display font-semibold">Table to be assigned</span>
@@ -159,56 +173,83 @@ const sponsor = d.tier === 'Platinum' || d.tier === 'Gold';
         </div>
       </section>
 
-      <section aria-labelledby="roles">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="roles" class="text-[1.5625rem] sm:text-[1.9375rem]">
-            Positions
-          </h2>
-          <p class="num text-base text-slate">
-            {d.positions.length} listed, {openNow} open now
-          </p>
-        </div>
-        <div class="mt-5">
-          <PositionList positions={d.positions} company={d.name} />
-        </div>
-      </section>
+      {d.positions.length > 0 && (
+        <section aria-labelledby="roles">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="roles" class="text-[1.5625rem] sm:text-[1.9375rem]">
+              Positions
+            </h2>
+            <p class="num text-base text-slate">
+              {d.positions.length} listed, {openNow} open now
+            </p>
+          </div>
+          <div class="mt-5">
+            <PositionList positions={d.positions} company={d.name} />
+          </div>
+        </section>
+      )}
     </div>
 
     <aside class="space-y-8 lg:sticky lg:top-24 lg:self-start">
-      <section
-        aria-labelledby="reps"
-        class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
-      >
-        <h2 id="reps" class="text-xl">
-          Who you’ll meet
-        </h2>
-        {d.representatives.length > 0 ? (
-          <ul class="mt-4 divide-y divide-rule">
-            {d.representatives.map((rep) => (
-              <RepCard rep={rep} />
-            ))}
-          </ul>
-        ) : (
-          <div class="mt-4 rounded-[var(--radius-btn)] bg-tint p-4">
-            <p class="font-display font-semibold text-ink">Representatives coming soon</p>
-            <p class="mt-1 text-[0.9375rem] text-slate">
-              {d.name} will confirm who’s coming closer to the event. In the meantime, read about
-              the company on{' '}
-              <a
-                href={d.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="font-semibold text-brand underline underline-offset-4"
-              >
-                their website<span class="sr-only"> (opens in a new tab)</span>
-              </a>
-              .
-            </p>
-          </div>
-        )}
-      </section>
+      {past && (
+        <section
+          aria-labelledby="this-year"
+          class="on-dark rounded-[var(--radius-tile)] bg-ink p-5 text-white sm:p-6"
+        >
+          <h2 id="this-year" class="text-xl text-white">
+            Industry Night {event.year}
+          </h2>
+          <p class="num mt-2 text-mist">
+            {event.dateLong}, {event.startTime}–{event.endTime}, {event.room}.
+          </p>
+          <p class="mt-3 text-mist">
+            This year’s companies will be listed as they register. {d.name} joined us in {d.year};
+            check back to see who’s coming in {event.year}.
+          </p>
+          <a
+            href="/students/#gallery"
+            class="mt-4 inline-flex min-h-11 items-center font-display font-semibold text-accent underline underline-offset-4 hover:text-white"
+          >
+            See all past companies
+          </a>
+        </section>
+      )}
+      {!past && (
+        <section
+          aria-labelledby="reps"
+          class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
+        >
+          <h2 id="reps" class="text-xl">
+            Who you’ll meet
+          </h2>
+          {d.representatives.length > 0 ? (
+            <ul class="mt-4 divide-y divide-rule">
+              {d.representatives.map((rep) => (
+                <RepCard rep={rep} />
+              ))}
+            </ul>
+          ) : (
+            <div class="mt-4 rounded-[var(--radius-btn)] bg-tint p-4">
+              <p class="font-display font-semibold text-ink">Representatives coming soon</p>
+              <p class="mt-1 text-[0.9375rem] text-slate">
+                {d.name} will confirm who’s coming closer to the event. In the meantime, read about
+                the company on{' '}
+                <a
+                  href={d.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-semibold text-brand underline underline-offset-4"
+                >
+                  their website<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+                .
+              </p>
+            </div>
+          )}
+        </section>
+      )}
 
-      {d.table && (
+      {d.table && site.showStudentMap && (
         <section
           aria-labelledby="where"
           class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
@@ -231,21 +272,23 @@ const sponsor = d.tier === 'Platinum' || d.tier === 'Gold';
         </section>
       )}
 
-      <section
-        aria-labelledby="majors"
-        class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
-      >
-        <h2 id="majors" class="text-xl">
-          Majors they’re looking for
-        </h2>
-        <ul class="mt-4 flex flex-wrap gap-2">
-          {d.majorsSought.map((m) => (
-            <li class="rounded-full bg-tint px-3 py-1 text-[0.9375rem] font-medium text-ink">
-              {m}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {d.majorsSought.length > 0 && (
+        <section
+          aria-labelledby="majors"
+          class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
+        >
+          <h2 id="majors" class="text-xl">
+            Majors they’re looking for
+          </h2>
+          <ul class="mt-4 flex flex-wrap gap-2">
+            {d.majorsSought.map((m) => (
+              <li class="rounded-full bg-tint px-3 py-1 text-[0.9375rem] font-medium text-ink">
+                {m}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </aside>
   </div>
 

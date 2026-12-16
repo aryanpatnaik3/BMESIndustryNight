@@ -5,7 +5,7 @@ import type { GalleryCompany } from '@/lib/companies';
 import { industries, positionTypes } from '@/lib/taxonomy';
 import { SAVED_KEY, readSaved, writeSaved } from '@/lib/saved';
 
-type Sort = 'tier' | 'name' | 'open';
+type Sort = 'name' | 'open';
 type State = {
   q: string;
   ind: string[];
@@ -23,11 +23,9 @@ const DEFAULT: State = {
   open: false,
   major: '',
   saved: false,
-  sort: 'tier',
+  sort: 'name',
 };
-const tierRank: Record<string, number> = { Platinum: 0, Gold: 1, Silver: 2, Standard: 3 };
 const sortLabels: Record<Sort, string> = {
-  tier: 'Sponsors first',
   name: 'Name, A–Z',
   open: 'Most open roles',
 };
@@ -43,7 +41,7 @@ function readUrl(): State {
     open: p.get('open') === '1',
     major: p.get('major') ?? '',
     saved: p.get('saved') === '1',
-    sort: sort && sort in sortLabels ? sort : 'tier',
+    sort: sort && sort in sortLabels ? sort : 'name',
   };
 }
 
@@ -55,7 +53,7 @@ function writeUrl(s: State) {
   if (s.open) p.set('open', '1');
   if (s.major) p.set('major', s.major);
   if (s.saved) p.set('saved', '1');
-  if (s.sort !== 'tier') p.set('sort', s.sort);
+  if (s.sort !== 'name') p.set('sort', s.sort);
   const qs = p.toString();
   window.history.replaceState(
     null,
@@ -101,7 +99,17 @@ const matches = (c: GalleryCompany, q: string) =>
     .filter(Boolean)
     .every((w) => c.searchText.includes(w));
 
-export default function CompanyGallery({ companies }: { companies: GalleryCompany[] }) {
+/**
+ * `past`: the gallery shows last year's attendees (launch phase). They have no roles, tables or
+ * majors yet, so the role filters and sort are hidden and cards say which year they attended.
+ */
+export default function CompanyGallery({
+  companies,
+  past = false,
+}: {
+  companies: GalleryCompany[];
+  past?: boolean;
+}) {
   const [s, setS] = useState<State>(DEFAULT);
   const [ready, setReady] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
@@ -150,11 +158,7 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
     );
     const byName = (a: GalleryCompany, b: GalleryCompany) => a.name.localeCompare(b.name);
     return list.sort((a, b) =>
-      s.sort === 'name'
-        ? byName(a, b)
-        : s.sort === 'open'
-          ? b.openNow - a.openNow || byName(a, b)
-          : tierRank[a.tier] - tierRank[b.tier] || byName(a, b),
+      s.sort === 'open' ? b.openNow - a.openNow || byName(a, b) : byName(a, b),
     );
   }, [companies, s, q, saved]);
 
@@ -167,11 +171,12 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
     s.ind.length + s.type.length + (s.open ? 1 : 0) + (s.major ? 1 : 0) + (s.saved ? 1 : 0);
   const clearFilters = () => setS((prev) => ({ ...DEFAULT, q: prev.q, sort: prev.sort }));
   const clearAll = () => setS((prev) => ({ ...DEFAULT, sort: prev.sort }));
-  const typeHint = q
-    ? positionTypes.find(
-        (t) => t.toLowerCase().startsWith(q.replace(/s$/, '')) && !s.type.includes(t),
-      )
-    : undefined;
+  const typeHint =
+    q && !past
+      ? positionTypes.find(
+          (t) => t.toLowerCase().startsWith(q.replace(/s$/, '')) && !s.type.includes(t),
+        )
+      : undefined;
 
   const showResults = () => {
     setPanelOpen(false);
@@ -197,7 +202,7 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
               type="search"
               value={s.q}
               onChange={(e) => setS({ ...s, q: e.target.value })}
-              placeholder="Role, major or company…"
+              placeholder={past ? 'Company, industry or keyword…' : 'Role, major or company…'}
               autoComplete="off"
               spellCheck={false}
               className="min-h-11 w-full rounded-[var(--radius-btn)] border border-control bg-white py-2 pr-3 pl-10 text-base text-ink placeholder:text-slate"
@@ -205,7 +210,7 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
           </div>
         </div>
         <div className="flex gap-3">
-          <div className="flex-1 sm:w-48 sm:flex-none">
+          <div className={`flex-1 sm:w-48 sm:flex-none ${past ? 'hidden' : ''}`}>
             <label htmlFor="sort" className="font-display text-base font-semibold text-ink">
               Sort by
             </label>
@@ -257,7 +262,9 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
         <div className="space-y-6 lg:sticky lg:top-24">
           <fieldset>
             <legend className="font-display text-base font-semibold text-ink">Show</legend>
-            <label className="mt-1.5 flex min-h-11 cursor-pointer items-center gap-3 text-[0.9375rem] text-ink">
+            <label
+              className={`mt-1.5 min-h-11 cursor-pointer items-center gap-3 text-[0.9375rem] text-ink ${past ? 'hidden' : 'flex'}`}
+            >
               <input
                 type="checkbox"
                 checked={s.open}
@@ -292,62 +299,64 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
               ))}
             </div>
           </fieldset>
-          <details className="group" open={s.type.length > 0 || !!s.major || undefined}>
-            <summary className="flex min-h-11 items-center justify-between font-display text-base font-semibold text-ink hover:text-brand">
-              More filters
-              <Icon
-                name="chevronDown"
-                className="size-5 text-brand transition-transform duration-200 group-open:rotate-180"
-              />
-            </summary>
-            <div className="mt-3 space-y-6">
-              <fieldset>
-                <legend className="font-display text-[0.9375rem] font-semibold text-ink">
-                  Role type
-                </legend>
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {positionTypes.map((t) => (
-                    <Chip
-                      key={t}
-                      pressed={s.type.includes(t)}
-                      onClick={() => toggle('type', t)}
-                      count={companies.filter((c) => c.positionTypes.includes(t)).length}
-                    >
-                      {t}
-                    </Chip>
-                  ))}
-                </div>
-              </fieldset>
-              <div>
-                <label
-                  htmlFor="major"
-                  className="font-display text-[0.9375rem] font-semibold text-ink"
-                >
-                  Your major
-                </label>
-                <div className="relative mt-2.5">
-                  <select
-                    id="major"
-                    name="major"
-                    value={s.major}
-                    onChange={(e) => setS({ ...s, major: e.target.value })}
-                    className="min-h-11 w-full cursor-pointer appearance-none rounded-[var(--radius-btn)] border border-control bg-white py-2 pr-10 pl-3 text-base text-ink"
-                  >
-                    <option value="">Any major</option>
-                    {majors.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
+          {!past && (
+            <details className="group" open={s.type.length > 0 || !!s.major || undefined}>
+              <summary className="flex min-h-11 items-center justify-between font-display text-base font-semibold text-ink hover:text-brand">
+                More filters
+                <Icon
+                  name="chevronDown"
+                  className="size-5 text-brand transition-transform duration-200 group-open:rotate-180"
+                />
+              </summary>
+              <div className="mt-3 space-y-6">
+                <fieldset>
+                  <legend className="font-display text-[0.9375rem] font-semibold text-ink">
+                    Role type
+                  </legend>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {positionTypes.map((t) => (
+                      <Chip
+                        key={t}
+                        pressed={s.type.includes(t)}
+                        onClick={() => toggle('type', t)}
+                        count={companies.filter((c) => c.positionTypes.includes(t)).length}
+                      >
+                        {t}
+                      </Chip>
                     ))}
-                  </select>
-                  <Icon
-                    name="chevronDown"
-                    className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-slate"
-                  />
+                  </div>
+                </fieldset>
+                <div>
+                  <label
+                    htmlFor="major"
+                    className="font-display text-[0.9375rem] font-semibold text-ink"
+                  >
+                    Your major
+                  </label>
+                  <div className="relative mt-2.5">
+                    <select
+                      id="major"
+                      name="major"
+                      value={s.major}
+                      onChange={(e) => setS({ ...s, major: e.target.value })}
+                      className="min-h-11 w-full cursor-pointer appearance-none rounded-[var(--radius-btn)] border border-control bg-white py-2 pr-10 pl-3 text-base text-ink"
+                    >
+                      <option value="">Any major</option>
+                      {majors.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                    <Icon
+                      name="chevronDown"
+                      className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-slate"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          </details>
+            </details>
+          )}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {filterCount > 0 && (
               <button
@@ -388,6 +397,7 @@ export default function CompanyGallery({ companies }: { companies: GalleryCompan
               <li key={c.slug}>
                 <CompanyCard
                   c={c}
+                  past={past}
                   saved={saved.includes(c.slug)}
                   onToggleSave={ready ? () => toggleSaved(c.slug) : undefined}
                 />
