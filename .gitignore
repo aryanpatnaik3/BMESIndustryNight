@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+screenshots/
+.DS_Store
+*.log
+.qa/
+.claude/
+.preview.log
+branding/**/.DS_Store

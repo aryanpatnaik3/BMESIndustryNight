@@ -1,0 +1,278 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/Button';
+import SectionHeading from '@/components/SectionHeading';
+import TierTable from '@/components/TierTable';
+import RegistrationSteps from '@/components/RegistrationSteps';
+import DeadlineList from '@/components/DeadlineList';
+import FloorPlan from '@/components/FloorPlan';
+import Checklist from '@/components/Checklist';
+import FAQ from '@/components/FAQ';
+import Icon from '@/components/Icon';
+import {
+  event,
+  logistics,
+  companyChecklist,
+  companyFaq,
+  testimonials,
+  formReady,
+} from '@/data/event';
+import Monogram from '@/components/Monogram';
+import { getCompanies, tierRank } from '@/lib/companies';
+
+const companies = await getCompanies();
+const planCompanies = companies
+  .filter((c) => c.data.table)
+  .map((c) => ({ table: c.data.table!, name: c.data.name }));
+const quote = testimonials.find((t) => t.kind === 'company')!;
+const confirmed = [...companies]
+  .sort(
+    (a, b) =>
+      tierRank[a.data.tier] - tierRank[b.data.tier] || a.data.name.localeCompare(b.data.name),
+  )
+  .slice(0, 6);
+---
+
+<BaseLayout
+  title="For companies"
+  description={`Exhibit at BMES Industry Night on ${event.dateLong}. Sponsorship tiers from $250, registration steps, deadlines and event-day logistics for company representatives.`}
+>
+  <!-- Header band -->
+  <section class="border-b border-rule bg-tint">
+    <div class="page grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
+      <div>
+        <h1 class="text-[2.4375rem] leading-[1.08] tracking-[-0.025em] sm:text-[3.0625rem]">
+          Exhibit at Industry Night
+        </h1>
+        <p class="mt-5 max-w-xl text-lg text-slate sm:text-xl">
+          Meet 350+ UC Irvine biomedical engineering students in one evening. Pick a tier and
+          register, and we’ll take care of everything else on the day.
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button href="/companies/register/" variant="accent">
+            Register your company
+          </Button>
+          <Button href={event.sponsorshipPacketUrl} variant="outline" icon="download" download>
+            Download sponsorship packet (PDF)
+          </Button>
+        </div>
+      </div>
+      <aside
+        aria-labelledby="key-dates"
+        class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 shadow-[var(--shadow-raise)]"
+      >
+        <h2 id="key-dates" class="text-xl">
+          Key dates
+        </h2>
+        <div class="mt-5">
+          <DeadlineList />
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Social proof -->
+  <section aria-label="What exhibitors say" class="border-b border-rule">
+    <div class="page grid gap-8 py-12 lg:grid-cols-[1.3fr_1fr] lg:items-center lg:gap-16">
+      <figure>
+        <blockquote class="text-xl leading-relaxed text-ink sm:text-[1.375rem]">
+          <p>“{quote.quote}”</p>
+        </blockquote>
+        <figcaption class="mt-4 text-base text-slate">
+          <span class="font-display font-semibold text-ink">{quote.name}</span>, {quote.role},{' '}
+          {quote.org}
+        </figcaption>
+      </figure>
+      <div>
+        <p class="font-display text-base font-semibold text-ink">
+          Already confirmed for {event.year}
+        </p>
+        <ul class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
+          {confirmed.map((c) => (
+            <li class="flex items-center gap-2.5">
+              <Monogram
+                name={c.data.name}
+                color={c.data.brandColor}
+                logo={c.data.logo}
+                logoAlt={c.data.logoAlt}
+                size="sm"
+              />
+              <span class="text-[0.9375rem] leading-snug font-medium text-ink">{c.data.name}</span>
+            </li>
+          ))}
+        </ul>
+        <a
+          href="/students/#gallery"
+          class="mt-3 inline-flex min-h-11 items-center font-display font-semibold text-brand hover:underline"
+        >
+          See all {companies.length} companies
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tiers -->
+  <section class="section" aria-labelledby="tiers">
+    <div class="page">
+      <SectionHeading
+        id="tiers"
+        title="Sponsorship tiers"
+        intro="Every tier includes a table, dinner for your representatives, parking, and a company page that students use to plan their evening."
+      />
+      <div class="mt-10">
+        <TierTable />
+      </div>
+      <p class="mt-6 max-w-2xl text-[0.9375rem] text-slate">
+        Startups with fewer than 50 employees, and nonprofit or academic labs, get 50% off the
+        Standard tier. Prices are per company for the evening.
+      </p>
+    </div>
+  </section>
+
+  <!-- How to register -->
+  <section class="section border-t border-rule bg-tint" aria-labelledby="register">
+    <div class="page">
+      <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <SectionHeading
+          id="register"
+          title="How to register"
+          intro="Four steps, from the form to your table assignment."
+        />
+        <Button
+          href="/companies/register/"
+          variant="accent"
+          className="shrink-0 self-start md:self-auto"
+        >
+          Register your company
+        </Button>
+      </div>
+      <div class="mt-12">
+        <RegistrationSteps />
+      </div>
+    </div>
+  </section>
+
+  <!-- Logistics -->
+  <section class="section" aria-labelledby="logistics">
+    <div class="page">
+      <SectionHeading
+        id="logistics"
+        title="Event-day logistics"
+        intro="Everything your team needs to know before they arrive."
+      />
+      <div class="mt-10 grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+        <dl class="divide-y divide-rule border-y border-rule">
+          {logistics.map((l) => (
+            <div class="grid gap-1 py-4 sm:grid-cols-[10rem_1fr] sm:gap-6">
+              <dt class="font-display font-semibold text-ink">{l.term}</dt>
+              <dd class="num text-slate">{l.detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <div>
+          <figure class="rounded-[var(--radius-tile)] border border-rule bg-white p-4 sm:p-6">
+            <FloorPlan
+              companies={planCompanies}
+              tone="light"
+              plain
+              showLoadIn
+              label={`Floor plan of the ${event.room} showing the entrance, student check-in desk, load-in doors and ${event.tableCount} numbered tables.`}
+            />
+            <figcaption class="mt-4 flex flex-col gap-3 border-t border-rule pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <span class="text-[0.9375rem] text-slate">
+                {event.room}. Table numbers are assigned a week before the event.
+              </span>
+              <a
+                href={event.mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-display font-semibold text-brand hover:underline"
+              >
+                <Icon name="pin" className="size-5" />
+                Open in Google Maps<span class="sr-only"> (opens in a new tab)</span>
+              </a>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- What we need -->
+  <section class="section border-t border-rule bg-tint" aria-labelledby="need">
+    <div class="page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <SectionHeading
+        id="need"
+        title="What we need from you"
+        intro="Send these by February 5. They go on your company page, so students arrive knowing who you are and what you’re hiring for."
+      />
+      <div class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 sm:p-8">
+        <Checklist items={companyChecklist} />
+        <p class="mt-6 border-t border-rule pt-5 text-[0.9375rem] text-slate">
+          Want to see what students see? Here’s an{' '}
+          <a
+            href="/students/cardiovance-medical/"
+            class="font-semibold text-brand underline underline-offset-4"
+          >
+            example company page
+          </a>
+          .
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ + contact -->
+  <section class="section" aria-labelledby="faq">
+    <div class="page grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
+      <div>
+        <SectionHeading id="faq" title="Questions from companies" />
+        <div class="mt-8">
+          <FAQ items={companyFaq} />
+        </div>
+      </div>
+      <aside
+        aria-labelledby="contact"
+        class="self-start rounded-[var(--radius-tile)] bg-ink p-6 text-white sm:p-8 on-dark lg:sticky lg:top-24"
+      >
+        <h2 id="contact" class="text-2xl text-white">
+          Talk to us
+        </h2>
+        <p class="mt-3 text-mist">
+          Questions about tiers, invoices or your table? Our Industry Chair replies within one
+          business day.
+        </p>
+        <p class="mt-6 font-display text-lg font-semibold">{event.contact.name}</p>
+        <p class="text-[0.9375rem] text-mist">{event.contact.role}</p>
+        <a
+          href={`mailto:${event.contact.email}`}
+          class="mt-4 inline-flex min-h-11 max-w-full items-center gap-2 font-display font-semibold text-accent underline underline-offset-4 hover:text-white"
+        >
+          <Icon name="mail" className="size-5" />
+          <span class="break-all">{event.contact.email}</span>
+        </a>
+      </aside>
+    </div>
+  </section>
+  <!-- Closing CTA -->
+  <section class="on-dark bg-ink text-white" aria-labelledby="closing">
+    <div class="page flex flex-col gap-6 py-14 lg:flex-row lg:items-center lg:justify-between lg:py-16">
+      <div>
+        <h2 id="closing" class="text-[1.9375rem] text-white sm:text-[2.4375rem]">
+          {event.tableCount - planCompanies.length} of {event.tableCount} tables are still open
+        </h2>
+        <p class="mt-3 max-w-xl text-lg text-mist">
+          {formReady ? 'Registration takes about five minutes.' : 'Email us to hold a table now.'}{' '}
+          Early registration closes January 15.
+        </p>
+      </div>
+      <Button
+        href="/companies/register/"
+        variant="accent"
+        className="shrink-0 self-start lg:self-auto"
+      >
+        Register your company
+      </Button>
+    </div>
+  </section>
+</BaseLayout>

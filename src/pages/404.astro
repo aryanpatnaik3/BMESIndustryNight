@@ -1,0 +1,27 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/Button';
+---
+
+<BaseLayout
+  title="Page not found"
+  description="This page doesn’t exist. Find your way back to BMES Industry Night."
+>
+  <section class="section">
+    <div class="page max-w-2xl">
+      <h1 class="text-[2.4375rem] leading-tight sm:text-[3.0625rem]">This table is empty.</h1>
+      <p class="mt-4 text-lg text-slate">
+        We couldn’t find that page (error 404). It may have moved when we updated the site for this
+        year’s event.
+      </p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <Button href="/" variant="brand">
+          Go to the home page
+        </Button>
+        <Button href="/students/" variant="outline">
+          See attending companies
+        </Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

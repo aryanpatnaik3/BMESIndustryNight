@@ -1,0 +1,223 @@
+@import '@fontsource-variable/figtree';
+@import '@fontsource/noto-sans/400.css';
+@import '@fontsource/noto-sans/500.css';
+@import '@fontsource/noto-sans/700.css';
+@import 'tailwindcss';
+
+/*
+ * Design tokens: see design-system/bmes-industry-night/MASTER.md (Project Overrides).
+ * Brand colors come from branding/Graphic Design/common colors.png (BMES at UCI).
+ * Every component reads color through these tokens, so this is the only place to change.
+ */
+@theme {
+  /* BMES palette */
+  --color-brand: #185acc; /* royal blue: links, primary buttons (6.2:1 on white) */
+  --color-brand-deep: #134aa8;
+  --color-navy: #22468e; /* BMES navy */
+  --color-steel: #498abc; /* BMES steel blue */
+  --color-teal: #5ac0c8; /* BMES teal: wordmark colour, highlights on dark only */
+  --color-accent: #4cc38a; /* BMES green: CTA fill with ink text (8:1) */
+  --color-accent-deep: #3aae77;
+
+  /* Neutrals, tinted toward the BMES blues */
+  --color-ink: #0e1a30; /* text + dark bands (the logo's black, warmed to navy) */
+  --color-tint: #eef3fb;
+  --color-rule: #d4ddec;
+  --color-control: #7a8ca3; /* form control borders: 3.4:1 on white */
+  --color-slate: #44566c;
+  --color-mist: #c4d1e6; /* secondary text on ink */
+  --color-open: #1e6b3a;
+  --color-open-bg: #e7f4ec;
+  --color-soon: #8a5a00;
+  --color-soon-bg: #fff6d6;
+
+  --font-display: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale (1.25, 16px base) */
+  --text-meta: 0.875rem; /* 14px: floor for metadata */
+  --text-meta--line-height: 1.45;
+  --text-body: 1.0625rem; /* 17px */
+  --text-body--line-height: 1.6;
+
+  --radius-plan: 3px;
+  --radius-btn: 8px;
+  --radius-tile: 12px;
+
+  --shadow-raise: 0 1px 2px rgb(14 26 48 / 0.06), 0 4px 12px rgb(14 26 48 / 0.08);
+  --shadow-raise-hover: 0 2px 4px rgb(14 26 48 / 0.08), 0 12px 24px rgb(14 26 48 / 0.12);
+
+  --container-page: 75rem; /* 1200px */
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    color: var(--color-ink);
+    background: #fff;
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5.5rem;
+    -webkit-tap-highlight-color: rgb(24 90 204 / 0.12);
+  }
+  body {
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-accent);
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+  summary {
+    cursor: pointer;
+  }
+  a,
+  button,
+  summary,
+  input,
+  select,
+  label {
+    touch-action: manipulation;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  /* All figures: stats, prices, dates, times, table numbers */
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings:
+      'tnum' 1,
+      'lnum' 1;
+  }
+  .page {
+    width: 100%;
+    max-width: var(--container-page);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .page {
+      padding-inline: 1.5rem;
+    }
+  }
+  .section {
+    padding-block: 4rem;
+  }
+  @media (min-width: 1024px) {
+    .section {
+      padding-block: 6rem;
+    }
+  }
+  .prose-body > * + * {
+    margin-top: 1rem;
+  }
+  .prose-body {
+    max-width: 68ch;
+    color: var(--color-ink);
+  }
+  .prose-body a {
+    color: var(--color-brand);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Floor plan: the one orchestrated load-in moment (home hero only) */
+@keyframes plan-fill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes plan-glow {
+  0% {
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+    filter: drop-shadow(0 0 0 rgb(76 195 138 / 0));
+  }
+  80% {
+    filter: drop-shadow(0 0 10px rgb(76 195 138 / 0.75));
+  }
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px rgb(76 195 138 / 0.35));
+  }
+}
+.plan-fill {
+  animation: plan-fill 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.plan-yours {
+  animation: plan-glow 600ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+}
+
+/* Linked tables on the student map */
+.plan-link rect {
+  transition: fill 150ms ease-out;
+}
+.plan-link:hover rect:not(.plan-hit),
+.plan-link:focus-visible rect:not(.plan-hit) {
+  fill: var(--color-ink);
+}
+.plan-link:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* The logo's DNA gradient (green → teal → steel → royal), used as a thin signature rule. */
+.brand-rule {
+  background: linear-gradient(
+    90deg,
+    var(--color-accent),
+    var(--color-teal) 38%,
+    var(--color-steel) 70%,
+    var(--color-brand)
+  );
+}
