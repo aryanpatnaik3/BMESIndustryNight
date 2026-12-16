@@ -1,0 +1,361 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Monogram from '@/components/Monogram';
+import PositionList from '@/components/PositionList';
+import RepCard from '@/components/RepCard';
+import TableMarker from '@/components/TableMarker';
+import Icon from '@/components/Icon';
+import FloorPlan from '@/components/FloorPlan';
+import SaveIcon from '@/components/SaveIcon';
+import { getCompanies, type CompanyEntry } from '@/lib/companies';
+import { SAVED_KEY } from '@/lib/saved';
+import { event, site } from '@/data/event';
+
+export async function getStaticPaths() {
+  // A page for every company file, whatever its year, so links to past companies keep working
+  // after the switch to the live phase. Previous/next stay within the same year.
+  const all = await getCollection('companies');
+  const years = [...new Set(all.map((c) => c.data.year))];
+  const lists = await Promise.all(years.map((y) => getCompanies(y)));
+  return lists.flatMap((companies) => {
+    const plan = companies
+      .filter((c) => c.data.table)
+      .map((c) => ({ table: c.data.table!, name: c.data.name }));
+    return companies.map((company, i) => ({
+      params: { slug: company.id },
+      props: {
+        company,
+        plan,
+        prev: companies[(i - 1 + companies.length) % companies.length],
+        next: companies[(i + 1) % companies.length],
+      },
+    }));
+  });
+}
+
+interface Props {
+  company: CompanyEntry;
+  plan: { table: number; name: string }[];
+  prev: CompanyEntry;
+  next: CompanyEntry;
+}
+const { company, plan, prev, next } = Astro.props;
+const d = company.data;
+const { Content } = await render(company);
+const openNow = d.positions.filter((p) => p.status === 'Open now').length;
+const host = new URL(d.website).hostname.replace(/^www\./, '');
+/** A past attendee (launch phase): no roles, reps or table yet, so those sections are left out. */
+const past = d.year < event.year;
+const facts = [
+  { term: 'Industry', detail: d.industry },
+  ...(d.size ? [{ term: 'Company size', detail: d.size }] : []),
+  ...(d.hqLocation ? [{ term: 'Headquarters', detail: d.hqLocation }] : []),
+];
+---
+
+<BaseLayout
+  title={d.name}
+  description={
+    past
+      ? `${d.name} attended BMES Industry Night ${d.year}. ${d.tagline}`
+      : `${d.name} at BMES Industry Night ${event.year}: ${d.tagline} See open roles and representatives.`
+  }
+>
+  <section class="border-b border-rule bg-tint">
+    <div class="page py-8 sm:py-12">
+      <nav aria-label="Breadcrumb" class="text-[0.9375rem] text-slate">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li>
+            <a
+              href="/students/"
+              class="inline-flex min-h-11 items-center hover:text-brand hover:underline"
+            >
+              For students
+            </a>
+          </li>
+          <li aria-hidden="true">
+            <Icon name="chevronRight" className="size-4" />
+          </li>
+          <li>
+            <a
+              href="/students/#gallery"
+              class="inline-flex min-h-11 items-center hover:text-brand hover:underline"
+            >
+              {past ? `${d.year} companies` : 'Attending companies'}
+            </a>
+          </li>
+          <li aria-hidden="true">
+            <Icon name="chevronRight" className="size-4" />
+          </li>
+          <li aria-current="page" class="font-semibold text-ink">
+            {d.name}
+          </li>
+        </ol>
+      </nav>
+
+      <div class="mt-4 flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-6">
+        <Monogram name={d.name} color={d.brandColor} logo={d.logo} logoAlt={d.logoAlt} size="lg" />
+        <div class="min-w-0 flex-1">
+          <h1 class="text-[2.25rem] leading-[1.1] tracking-[-0.02em] sm:text-[2.8125rem]">
+            {d.name}
+          </h1>
+          <p class="mt-2 max-w-2xl text-lg text-slate">{d.tagline}</p>
+          <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a
+              href={d.website}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-11 items-center gap-1.5 font-display font-semibold text-brand hover:underline"
+            >
+              {host}
+              <Icon name="external" className="size-4" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+            <button
+              type="button"
+              data-save={company.id}
+              data-name={d.name}
+              hidden
+              class="save-btn inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-btn)] border-2 border-brand px-4 font-display font-semibold text-brand transition-colors hover:bg-brand hover:text-white"
+            >
+              <span class="save-off inline-flex items-center gap-2">
+                <SaveIcon filled={false} />
+                Save to my list
+              </span>
+              <span class="save-on hidden items-center gap-2">
+                <SaveIcon filled />
+                Saved to my list
+              </span>
+            </button>
+            {past && (
+              <span class="num inline-flex items-center rounded-full bg-accent/30 px-3 py-1 text-[0.875rem] font-semibold text-ink">
+                Attended Industry Night {d.year}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <dl
+        class={`mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-tile)] border border-rule bg-rule ${facts.length >= 3 ? 'md:grid-cols-4' : 'md:max-w-xl'}`}
+      >
+        {facts.map((f) => (
+          <div class="bg-white p-4">
+            <dt class="text-[0.875rem] text-slate">{f.term}</dt>
+            <dd class="mt-0.5 font-display font-semibold">{f.detail}</dd>
+          </div>
+        ))}
+        <div class="bg-white p-4">
+          <dt class="text-[0.875rem] text-slate">At Industry Night</dt>
+          <dd class="mt-0.5">
+            {past ? (
+              <span class="num font-display font-semibold">Attended {d.year}</span>
+            ) : d.table ? (
+              <TableMarker table={d.table} />
+            ) : (
+              <span class="font-display font-semibold">Table to be assigned</span>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="page grid gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_22rem] lg:gap-16">
+    <div class="min-w-0 space-y-14">
+      <section aria-labelledby="about">
+        <h2 id="about" class="text-[1.5625rem] sm:text-[1.9375rem]">
+          About {d.name}
+        </h2>
+        <div class="prose-body mt-4 text-[1.0625rem]">
+          <Content />
+        </div>
+      </section>
+
+      {d.positions.length > 0 && (
+        <section aria-labelledby="roles">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="roles" class="text-[1.5625rem] sm:text-[1.9375rem]">
+              Positions
+            </h2>
+            <p class="num text-base text-slate">
+              {d.positions.length} listed, {openNow} open now
+            </p>
+          </div>
+          <div class="mt-5">
+            <PositionList positions={d.positions} company={d.name} />
+          </div>
+        </section>
+      )}
+    </div>
+
+    <aside class="space-y-8 lg:sticky lg:top-24 lg:self-start">
+      {past && (
+        <section
+          aria-labelledby="this-year"
+          class="on-dark rounded-[var(--radius-tile)] bg-ink p-5 text-white sm:p-6"
+        >
+          <h2 id="this-year" class="text-xl text-white">
+            Industry Night {event.year}
+          </h2>
+          <p class="num mt-2 text-mist">
+            {event.dateLong}, {event.startTime}–{event.endTime}, {event.room}.
+          </p>
+          <p class="mt-3 text-mist">
+            This year’s companies will be listed as they register. {d.name} joined us in {d.year};
+            check back to see who’s coming in {event.year}.
+          </p>
+          <a
+            href="/students/#gallery"
+            class="mt-4 inline-flex min-h-11 items-center font-display font-semibold text-accent underline underline-offset-4 hover:text-white"
+          >
+            See all past companies
+          </a>
+        </section>
+      )}
+      {!past && (
+        <section
+          aria-labelledby="reps"
+          class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
+        >
+          <h2 id="reps" class="text-xl">
+            Who you’ll meet
+          </h2>
+          {d.representatives.length > 0 ? (
+            <ul class="mt-4 divide-y divide-rule">
+              {d.representatives.map((rep) => (
+                <RepCard rep={rep} />
+              ))}
+            </ul>
+          ) : (
+            <div class="mt-4 rounded-[var(--radius-btn)] bg-tint p-4">
+              <p class="font-display font-semibold text-ink">Representatives coming soon</p>
+              <p class="mt-1 text-[0.9375rem] text-slate">
+                {d.name} will confirm who’s coming closer to the event. In the meantime, read about
+                the company on{' '}
+                <a
+                  href={d.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-semibold text-brand underline underline-offset-4"
+                >
+                  their website<span class="sr-only"> (opens in a new tab)</span>
+                </a>
+                .
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {d.table && site.showStudentMap && (
+        <section
+          aria-labelledby="where"
+          class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
+        >
+          <h2 id="where" class="text-xl">
+            Where to find them
+          </h2>
+          <p class="num mt-1 text-[0.9375rem] text-slate">
+            Table {d.table}, {event.room}
+          </p>
+          <div class="mt-4">
+            <FloorPlan
+              companies={plan}
+              tone="light"
+              highlightTable={d.table}
+              portraitOnly
+              label={`Floor plan of the ${event.room} with table ${d.table}, ${d.name}, highlighted.`}
+            />
+          </div>
+        </section>
+      )}
+
+      {d.majorsSought.length > 0 && (
+        <section
+          aria-labelledby="majors"
+          class="rounded-[var(--radius-tile)] border border-rule bg-white p-5 sm:p-6"
+        >
+          <h2 id="majors" class="text-xl">
+            Majors they’re looking for
+          </h2>
+          <ul class="mt-4 flex flex-wrap gap-2">
+            {d.majorsSought.map((m) => (
+              <li class="rounded-full bg-tint px-3 py-1 text-[0.9375rem] font-medium text-ink">
+                {m}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
+  </div>
+
+  <nav aria-label="More companies" class="border-t border-rule">
+    <div class="page grid grid-cols-2 gap-4 py-6">
+      <a
+        href={`/students/${prev.id}/`}
+        class="group flex min-h-11 flex-col rounded-[var(--radius-btn)] py-2"
+      >
+        <span class="inline-flex items-center gap-1 text-[0.875rem] text-slate">
+          <Icon name="chevronLeft" className="size-4" />
+          Previous (A–Z)
+        </span>
+        <span class="font-display font-semibold text-ink group-hover:text-brand">
+          {prev.data.name}
+        </span>
+      </a>
+      <a
+        href={`/students/${next.id}/`}
+        class="group flex min-h-11 flex-col items-end rounded-[var(--radius-btn)] py-2 text-right"
+      >
+        <span class="inline-flex items-center gap-1 text-[0.875rem] text-slate">
+          Next (A–Z)
+          <Icon name="chevronRight" className="size-4" />
+        </span>
+        <span class="font-display font-semibold text-ink group-hover:text-brand">
+          {next.data.name}
+        </span>
+      </a>
+    </div>
+    <div class="page pb-10 text-center">
+      <a
+        href="/students/#gallery"
+        class="inline-flex min-h-11 items-center font-display font-semibold text-brand hover:underline"
+      >
+        Back to all companies
+      </a>
+    </div>
+  </nav>
+  <script is:inline define:vars={{ SAVED_KEY }}>
+    // "Save to my list": same localStorage list as the gallery's Save buttons. Hidden without JS.
+    const btn = document.querySelector('[data-save]');
+    const read = () => {
+      try {
+        const v = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+        return Array.isArray(v) ? v : [];
+      } catch {
+        return [];
+      }
+    };
+    const render = () => {
+      const on = read().includes(btn.dataset.save);
+      btn.querySelector('.save-off').classList.toggle('hidden', on);
+      btn.querySelector('.save-off').classList.toggle('inline-flex', !on);
+      btn.querySelector('.save-on').classList.toggle('hidden', !on);
+      btn.querySelector('.save-on').classList.toggle('inline-flex', on);
+    };
+    btn.addEventListener('click', () => {
+      const list = read();
+      const id = btn.dataset.save;
+      const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
+      try {
+        localStorage.setItem(SAVED_KEY, JSON.stringify(next));
+      } catch {}
+      render();
+    });
+    btn.hidden = false;
+    render();
+  </script>
+</BaseLayout>

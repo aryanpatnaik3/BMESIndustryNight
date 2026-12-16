@@ -1,0 +1,84 @@
+---
+import '@/styles/global.css';
+import Header from '@/components/Header';
+import MobileNav from '@/components/MobileNav';
+import Footer from '@/components/Footer';
+import { event } from '@/data/event';
+import figtreeUrl from '@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url';
+
+interface Props {
+  title: string;
+  description: string;
+  ogImage?: string;
+}
+const { title, description, ogImage = '/og-image.png' } = Astro.props;
+const path = Astro.url.pathname;
+const fullTitle =
+  path === '/'
+    ? `${event.name} ${event.year} | UC Irvine BMES`
+    : `${title} | ${event.name} ${event.year}`;
+const canonical = new URL(path, Astro.site);
+const ogUrl = new URL(ogImage, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/brand/favicon-180.png" />
+    <meta name="theme-color" content="#0E1A30" />
+    <meta name="color-scheme" content="light" />
+    <link rel="preload" href={figtreeUrl} as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={event.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-white antialiased">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded-md bg-accent px-4 py-3 font-display font-semibold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+    >
+      Skip to content
+    </a>
+    <Header path={path}>
+      <MobileNav slot="mobileNav" path={path} />
+    </Header>
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+    <script is:inline>
+      // Event countdown
+      document.querySelectorAll('[data-countdown]').forEach((el) => {
+        const days = Math.ceil((new Date(el.dataset.countdown).getTime() - Date.now()) / 86400000);
+        if (days < 0) return;
+        el.textContent = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days + ' days away';
+        el.hidden = false;
+      });
+      // Mobile menu: close on Escape (returning focus) and on outside click.
+      document.addEventListener('keydown', (e) => {
+        const m = document.querySelector('details.mobile-menu[open]');
+        if (e.key === 'Escape' && m) {
+          m.removeAttribute('open');
+          m.querySelector('summary').focus();
+        }
+      });
+      document.addEventListener('click', (e) => {
+        const m = document.querySelector('details.mobile-menu[open]');
+        if (m && !m.contains(e.target)) m.removeAttribute('open');
+      });
+    </script>
+  </body>
+</html>

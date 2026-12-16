@@ -1,0 +1,141 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Checklist from '@/components/Checklist';
+import Icon from '@/components/Icon';
+import { event, formReady, companyChecklist } from '@/data/event';
+
+// Fallback for when no form URL is set: a prefilled email collects the same information.
+const mailBody = [
+  'Hi BMES Industry team,',
+  '',
+  `We’d like to register for ${event.name} ${event.year}.`,
+  '',
+  'Company name: ',
+  'Point of contact (name, email, phone): ',
+  'Representatives attending: ',
+  'Anything you need from us: ',
+  '',
+  'Thanks!',
+].join('\n');
+const mailto = `mailto:${event.contact.email}?subject=${encodeURIComponent(`${event.name} ${event.year}: company registration`)}&body=${encodeURIComponent(mailBody)}`;
+---
+
+<BaseLayout
+  title="Register your company"
+  description={`Register your company for BMES Industry Night, ${event.dateLong}. Free for companies.`}
+>
+  <section class="border-b border-rule bg-tint">
+    <div class="page py-10 sm:py-14">
+      <nav aria-label="Breadcrumb" class="text-[0.9375rem] text-slate">
+        <ol class="flex flex-wrap items-center gap-1.5">
+          <li>
+            <a
+              href="/companies/"
+              class="inline-flex min-h-11 items-center hover:text-brand hover:underline"
+            >
+              For companies
+            </a>
+          </li>
+          <li aria-hidden="true">
+            <Icon name="chevronRight" className="size-4" />
+          </li>
+          <li aria-current="page" class="font-semibold text-ink">
+            Register
+          </li>
+        </ol>
+      </nav>
+      <h1 class="mt-2 text-[2.4375rem] leading-[1.08] tracking-[-0.025em] sm:text-[3.0625rem]">
+        Register your company
+      </h1>
+      <p class="mt-4 max-w-2xl text-lg text-slate">
+        Registration is free. Fill out a short Google Form with your company’s basic information and
+        an insurance form, and we’ll confirm by email.
+      </p>
+    </div>
+  </section>
+
+  <section class="section pt-10 sm:pt-14">
+    <div class="page grid gap-10 lg:grid-cols-[1fr_1.75fr] lg:gap-14">
+      <aside class="space-y-8">
+        <div>
+          <h2 class="text-xl">Before you start</h2>
+          <p class="mt-2 text-[0.9375rem] text-slate">Have these ready:</p>
+          <div class="mt-4">
+            <Checklist items={companyChecklist} />
+          </div>
+        </div>
+        <div class="border-t border-rule pt-8">
+          <h2 class="text-xl">What you get, free</h2>
+          <ul class="mt-4 list-disc space-y-2 pl-5 text-ink marker:text-brand">
+            <li>A 6 ft × 30 in table and two chairs</li>
+            <li>A tablecloth if you can’t bring one</li>
+            <li class="num">
+              Check-in from {event.checkInTime}; doors open at {event.startTime}
+            </li>
+          </ul>
+        </div>
+        <div class="border-t border-rule pt-8">
+          <h2 class="text-xl">Questions?</h2>
+          <p class="mt-2 text-slate">
+            Email our Industry Correspondents, {event.contact.names.join(' and ')}, at{' '}
+            <a
+              href={`mailto:${event.contact.email}`}
+              class="font-semibold break-all text-brand underline underline-offset-4"
+            >
+              {event.contact.email}
+            </a>
+            .
+          </p>
+        </div>
+      </aside>
+
+      <div class="order-first lg:order-none">
+        {formReady ? (
+          <div class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 shadow-[var(--shadow-raise)] sm:p-10">
+            <h2 class="text-2xl">Fill out the registration form</h2>
+            <p class="mt-3 max-w-prose text-slate">
+              The form opens in a new tab and takes a few minutes. It asks for your company’s
+              basic information and your insurance form.
+            </p>
+            <a
+              href={event.registrationFormUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="mt-6 inline-flex min-h-12 items-center gap-2 rounded-[var(--radius-btn)] bg-accent px-6 font-display text-lg font-semibold text-ink hover:bg-accent-deep"
+            >
+              Open the registration form
+              <Icon name="external" className="size-5" />
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+            <p class="mt-4 max-w-prose text-[0.9375rem] text-slate">
+              Google asks you to sign in before you can upload files. If you can’t use a Google
+              account, email{' '}
+              <a
+                href={mailto}
+                class="font-semibold break-all text-brand underline underline-offset-4"
+              >
+                {event.contact.email}
+              </a>{' '}
+              and we’ll register you another way.
+            </p>
+          </div>
+        ) : (
+          <div class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 shadow-[var(--shadow-raise)] sm:p-10">
+            <h2 class="text-2xl">Register by email</h2>
+            <p class="mt-3 max-w-prose text-slate">
+              The button opens an email with everything we need laid out. Fill in the blanks and
+              send it, and we’ll confirm your spot.
+            </p>
+            <a
+              href={mailto}
+              class="mt-6 inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-btn)] bg-accent px-5 font-display font-semibold text-ink hover:bg-accent-deep"
+            >
+              <Icon name="mail" className="size-5" />
+              Email to register
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

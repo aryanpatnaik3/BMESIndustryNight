@@ -1,0 +1,292 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/Button';
+import FloorPlan from '@/components/FloorPlan';
+import Countdown from '@/components/Countdown';
+import StatStrip from '@/components/StatStrip';
+import SectionHeading from '@/components/SectionHeading';
+import LogoWall from '@/components/LogoWall';
+import Timeline from '@/components/Timeline';
+import FAQ from '@/components/FAQ';
+import Icon from '@/components/Icon';
+import { event, homeFaq, site, pastYear } from '@/data/event';
+import { getCompanies, toGalleryCompany } from '@/lib/companies';
+
+const current = (await getCompanies(event.year)).map(toGalleryCompany);
+const past = (await getCompanies(pastYear)).map(toGalleryCompany);
+
+// Launch phase: every table is open. Live phase: booked tables come from this year's companies.
+const planCompanies = site.showBookings
+  ? current.filter((c) => c.table).map((c) => ({ table: c.table!, name: c.name }))
+  : [];
+const openTables = event.tableCount - planCompanies.length;
+
+// The logo wall shows this year's companies once there are some, otherwise last year's.
+const showCurrent = site.live && current.length > 0;
+const wallCompanies = showCurrent ? current : past;
+const wall = wallCompanies.filter((c) => c.logo).slice(0, 8);
+
+const benefits = [
+  {
+    icon: 'ticket',
+    title: 'Completely free',
+    body: 'No registration fee, no paid tiers. Every company gets a 6 ft × 30 in table and two chairs, and we provide a tablecloth if you can’t bring one.',
+  },
+  {
+    icon: 'graduation',
+    title: 'Students who know your field',
+    body: 'UCI’s biomedical engineering students study medical devices, biomaterials, imaging and tissue engineering, and many already work in Samueli School research labs.',
+  },
+  {
+    icon: 'users',
+    title: 'Real conversations',
+    body: 'Three hours of face-to-face networking with students who came to meet you. More than 200 students attended in 2026.',
+  },
+  {
+    icon: 'badge',
+    title: 'We work around you',
+    body: 'Need more space, a different arrival time, or help carrying materials? Tell us and we’ll make it work.',
+  },
+] as const;
+---
+
+<BaseLayout
+  title="Home"
+  description={`Meet UC Irvine biomedical engineering students at BMES Industry Night, ${event.dateLong}, in the ${event.room}. Free for companies.`}
+>
+  <!-- Hero -->
+  <section class="on-dark relative overflow-hidden bg-ink text-white">
+    <div class="page grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-14 lg:py-20">
+      <div>
+        <h1 class="text-[2.5rem] leading-[1.05] tracking-[-0.025em] text-white sm:text-[3.25rem] lg:text-[3.8125rem]">
+          Recruit UC Irvine’s next biomedical engineers.
+        </h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-mist sm:text-xl">
+          UCI biomedical engineering students meet Southern California’s medtech, pharma and biotech
+          companies, in one evening on campus.
+        </p>
+        <dl class="mt-6 grid max-w-lg gap-2.5 text-base text-white sm:text-[1.0625rem]">
+          <div class="flex items-start gap-2.5">
+            <dt class="pt-0.5">
+              <Icon name="calendar" className="size-5 text-accent" label="Date" />
+            </dt>
+            <dd class="num font-semibold">
+              {event.dateLong}
+              <Countdown
+                dateISO={event.dateISO}
+                className="ml-2 inline-block rounded-full bg-white/10 px-2.5 py-0.5 text-[0.875rem] font-semibold text-accent"
+              />
+            </dd>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <dt class="pt-0.5">
+              <Icon name="clock" className="size-5 text-accent" label="Time and place" />
+            </dt>
+            <dd class="num">
+              {event.startTime}–{event.endTime}, {event.room}, {event.venue}
+            </dd>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <dt class="pt-0.5">
+              <Icon name="table" className="size-5 text-accent" label="Cost" />
+            </dt>
+            <dd>
+              <strong class="font-semibold">Free for companies.</strong> Table and two chairs
+              provided.
+            </dd>
+          </div>
+        </dl>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button href="/companies/register/" variant="accent">
+            Register your company
+          </Button>
+          <Button href="/students/" variant="outline-light">
+            {showCurrent ? 'Find companies attending' : 'See past companies'}
+          </Button>
+        </div>
+      </div>
+      <div class="rounded-[var(--radius-tile)] border border-white/15 bg-white/[0.04] p-3 sm:p-5">
+        <FloorPlan
+          companies={planCompanies}
+          animate
+          label={
+            planCompanies.length
+              ? `Floor plan of the ${event.room}: ${planCompanies.length} of ${event.tableCount} tables booked so far. Open tables are still available.`
+              : `Floor plan of the ${event.room}. Every table is open, and exhibiting is free.`
+          }
+        />
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-1 text-[0.875rem] text-mist">
+          <ul class="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Floor plan key">
+            {planCompanies.length > 0 && (
+              <li class="flex items-center gap-1.5">
+                <span
+                  class="inline-block h-3 w-5 rounded-[2px] border border-mist bg-brand"
+                  aria-hidden="true"
+                ></span>
+                Booked
+              </li>
+            )}
+            <li class="flex items-center gap-1.5">
+              <span
+                class="inline-block h-3 w-5 rounded-[2px] border-[1.5px] border-dashed border-[#9FB3CB]"
+                aria-hidden="true"
+              ></span>
+              Open
+            </li>
+            <li class="flex items-center gap-1.5">
+              <span class="inline-block h-3 w-5 rounded-[2px] bg-accent" aria-hidden="true"></span>
+              Could be yours
+            </li>
+          </ul>
+          <p class="num font-semibold text-white">
+            {planCompanies.length
+              ? `${openTables} of ${event.tableCount} tables open`
+              : 'Every table is open, and it’s free'}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <StatStrip />
+
+  <!-- Why recruit here -->
+  <section class="section" aria-labelledby="why">
+    <div class="page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <div>
+        <SectionHeading
+          id="why"
+          title="An easy yes for your recruiting team"
+          intro="Industry Night is UCI’s career event built around biomedical engineering. It costs nothing to exhibit, and we take care of the details."
+        />
+        <div class="mt-8 hidden lg:block">
+          <Button href="/companies/" variant="outline">
+            What companies need to know
+          </Button>
+        </div>
+      </div>
+      <ul class="divide-y divide-rule border-y border-rule">
+        {benefits.map((b) => (
+          <li class="flex gap-5 py-6">
+            <span class="mt-0.5 inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-btn)] bg-tint text-brand">
+              <Icon name={b.icon} className="size-6" />
+            </span>
+            <div>
+              <h3 class="text-xl">{b.title}</h3>
+              <p class="mt-1.5 text-slate">{b.body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div class="lg:hidden">
+        <Button href="/companies/" variant="outline">
+          What companies need to know
+        </Button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Who comes -->
+  <section class="section bg-tint" aria-labelledby="attending">
+    <div class="page">
+      <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <SectionHeading
+          id="attending"
+          title={showCurrent ? `Who’s attending in ${event.year}` : `Who joined us in ${pastYear}`}
+          intro={
+            showCurrent
+              ? `${current.length} companies have confirmed so far. Students can browse each one before the night.`
+              : `${past.length} companies and programs met UCI students at Industry Night ${pastYear}, from global medtech leaders to local startups.`
+          }
+        />
+        <a
+          href="/students/#gallery"
+          class="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-display text-lg font-semibold text-brand hover:underline"
+        >
+          See all {wallCompanies.length} companies
+        </a>
+      </div>
+      <div class="mt-10">
+        <LogoWall companies={wall} />
+      </div>
+    </div>
+  </section>
+
+  <!-- The evening -->
+  <section class="section" aria-labelledby="evening">
+    <div class="page">
+      <SectionHeading
+        id="evening"
+        title="How the evening runs"
+        intro="Three hours of networking, with an hour beforehand to set up your table."
+      />
+      <div class="mt-12">
+        <Timeline />
+      </div>
+    </div>
+  </section>
+
+  <!-- Audience split -->
+  <section class="on-dark bg-ink text-white" aria-label="Get started">
+    <div class="page grid lg:grid-cols-[1.35fr_1fr]">
+      <div class="py-14 lg:py-20 lg:pr-14">
+        <h2 class="text-[1.9375rem] text-white sm:text-[2.4375rem]">
+          Exhibiting is free. Save your spot.
+        </h2>
+        <p class="mt-4 max-w-lg text-lg text-mist">
+          Registration is a short Google Form with your company’s basic information and an insurance
+          form. Questions? Email us at{' '}
+          <a
+            href={`mailto:${event.contact.email}`}
+            class="font-semibold text-white underline underline-offset-4"
+          >
+            {event.contact.email}
+          </a>
+          .
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button href="/companies/register/" variant="accent">
+            Register your company
+          </Button>
+          <Button href="/companies/" variant="outline-light">
+            See what’s included
+          </Button>
+        </div>
+      </div>
+      <div class="border-t border-white/15 py-14 lg:border-t-0 lg:border-l lg:py-20 lg:pl-14">
+        <h2 class="text-2xl text-white">Are you a student?</h2>
+        <p class="mt-3 text-mist">
+          {showCurrent
+            ? 'Browse the companies attending and plan which tables to visit first.'
+            : `This year’s companies will be listed as they register. Until then, look at the companies that came in ${pastYear}.`}
+        </p>
+        <a
+          href="/students/"
+          class="mt-6 inline-flex min-h-11 items-center gap-1.5 font-display text-lg font-semibold text-accent underline underline-offset-4 hover:text-white"
+        >
+          {showCurrent ? 'Find companies attending' : 'See past companies'}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ teaser -->
+  <section class="section" aria-labelledby="faq">
+    <div class="page grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+      <div>
+        <SectionHeading
+          id="faq"
+          title="Common questions"
+          intro="More answers for companies are on the For companies page."
+        />
+        <a
+          href="/companies/#faq"
+          class="mt-6 inline-flex min-h-11 items-center font-display text-lg font-semibold text-brand hover:underline"
+        >
+          Read all questions
+        </a>
+      </div>
+      <FAQ items={homeFaq} />
+    </div>
+  </section>
+</BaseLayout>

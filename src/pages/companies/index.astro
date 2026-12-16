@@ -1,0 +1,275 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Button from '@/components/Button';
+import SectionHeading from '@/components/SectionHeading';
+import RegistrationSteps from '@/components/RegistrationSteps';
+import Checklist from '@/components/Checklist';
+import FAQ from '@/components/FAQ';
+import Icon from '@/components/Icon';
+import Monogram from '@/components/Monogram';
+import {
+  event,
+  logistics,
+  included,
+  bringList,
+  companyChecklist,
+  companyFaq,
+  pastYear,
+} from '@/data/event';
+import { getCompanies } from '@/lib/companies';
+
+const past = await getCompanies(pastYear);
+const pastWithLogos = past.filter((c) => c.data.logo);
+const glance = [
+  { icon: 'calendar', term: 'Date', detail: event.dateLong },
+  { icon: 'clock', term: 'Time', detail: `${event.startTime}–${event.endTime}` },
+  { icon: 'users', term: 'Company check-in', detail: `From ${event.checkInTime}` },
+  { icon: 'pin', term: 'Venue', detail: `${event.room}, ${event.venue}` },
+  { icon: 'ticket', term: 'Cost', detail: 'Free' },
+] as const;
+---
+
+<BaseLayout
+  title="For companies"
+  description={`Exhibit for free at BMES Industry Night on ${event.dateLong}. A table, two chairs and UCI biomedical engineering students, at no cost to your company.`}
+>
+  <!-- Header band -->
+  <section class="border-b border-rule bg-tint">
+    <div class="page grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.35fr_1fr] lg:gap-16">
+      <div>
+        <h1 class="text-[2.4375rem] leading-[1.08] tracking-[-0.025em] sm:text-[3.0625rem]">
+          Exhibit at Industry Night. It’s free.
+        </h1>
+        <p class="mt-5 max-w-xl text-lg text-slate sm:text-xl">
+          There’s no fee to register or exhibit. You get a table, two chairs and an evening with
+          UCI’s biomedical engineering students, and we’ll work around whatever your team needs.
+        </p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+          <Button href="/companies/register/" variant="accent">
+            Register your company
+          </Button>
+          <Button href={`mailto:${event.contact.email}`} variant="outline" icon="mail">
+            Email us
+          </Button>
+        </div>
+      </div>
+      <aside
+        aria-labelledby="glance"
+        class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 shadow-[var(--shadow-raise)]"
+      >
+        <h2 id="glance" class="text-xl">
+          At a glance
+        </h2>
+        <dl class="mt-3 divide-y divide-rule">
+          {glance.map((g) => (
+            <div class="grid grid-cols-[auto_1fr] items-start gap-x-3 gap-y-0.5 py-3 sm:grid-cols-[11rem_1fr]">
+              <dt class="flex items-center gap-2.5 text-[0.9375rem] text-slate">
+                <Icon name={g.icon} className="size-5 text-brand" />
+                {g.term}
+              </dt>
+              <dd
+                class={`num col-start-2 font-display font-semibold max-sm:col-span-2 max-sm:col-start-1 max-sm:pl-[1.875rem] ${g.term === 'Cost' ? 'text-open' : 'text-ink'}`}
+              >
+                {g.detail}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Past attendees -->
+  <section aria-labelledby="past" class="border-b border-rule">
+    <div class="page py-10 sm:py-12">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+        <h2 id="past" class="font-display text-lg font-semibold text-ink">
+          Companies that joined us in {pastYear}
+        </h2>
+        <a
+          href="/students/#gallery"
+          class="inline-flex min-h-11 items-center font-display font-semibold text-brand hover:underline"
+        >
+          See all {past.length}
+        </a>
+      </div>
+      <ul class="mt-3 flex flex-wrap gap-3">
+        {pastWithLogos.slice(0, 12).map((c) => (
+          <li>
+            <Monogram
+              name={c.data.name}
+              color={c.data.brandColor}
+              logo={c.data.logo}
+              logoAlt={c.data.logoAlt}
+              size="md"
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Included, free -->
+  <section class="section" aria-labelledby="included">
+    <div class="page grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+      <div>
+        <SectionHeading
+          id="included"
+          title="Everything’s included, for free"
+          intro="No tiers and no invoices. Every company gets the same table and the same access to students."
+        />
+        <p class="mt-8 flex items-baseline gap-3">
+          <span class="num font-display text-[4.5rem] leading-none font-bold tracking-tight text-ink">
+            $0
+          </span>
+          <span class="text-lg text-slate">to register and exhibit</span>
+        </p>
+      </div>
+      <ul class="grid gap-px overflow-hidden rounded-[var(--radius-tile)] border border-rule bg-rule sm:grid-cols-2">
+        {included.map((item) => (
+          <li class="flex gap-4 bg-white p-5 sm:p-6 sm:last:odd:col-span-2">
+            <span class="inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-btn)] bg-tint text-brand">
+              <Icon name={item.icon} className="size-6" />
+            </span>
+            <div>
+              <h3 class="text-lg">{item.title}</h3>
+              <p class="mt-1 text-base text-slate">{item.detail}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- What to bring -->
+  <section class="section border-t border-rule bg-tint" aria-labelledby="bring">
+    <div class="page grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <SectionHeading
+        id="bring"
+        title="What to bring"
+        intro="Students come ready to talk about internships and full-time roles. Give them something to take home."
+      />
+      <div class="rounded-[var(--radius-tile)] border border-rule bg-white p-6 sm:p-8">
+        <Checklist items={bringList} />
+        <p class="mt-6 border-t border-rule pt-5 text-[0.9375rem] text-slate">
+          Can’t bring a tablecloth? That’s fine. Let us know and we’ll provide one.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- How to register -->
+  <section class="section" aria-labelledby="register">
+    <div class="page">
+      <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <SectionHeading
+          id="register"
+          title="How to register"
+          intro="A short Google Form with your company’s basic information and an insurance form."
+        />
+        <Button
+          href="/companies/register/"
+          variant="accent"
+          className="shrink-0 self-start md:self-auto"
+        >
+          Register your company
+        </Button>
+      </div>
+      <div class="mt-12">
+        <RegistrationSteps />
+      </div>
+      <div class="mt-12 max-w-2xl rounded-[var(--radius-tile)] border border-rule bg-tint p-6">
+        <h3 class="text-lg">Have these ready</h3>
+        <div class="mt-4">
+          <Checklist items={companyChecklist} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Logistics -->
+  <section class="section border-t border-rule" aria-labelledby="logistics">
+    <div class="page">
+      <SectionHeading
+        id="logistics"
+        title="Event-day logistics"
+        intro="Everything your team needs to know before they arrive."
+      />
+      <dl class="mt-10 max-w-4xl divide-y divide-rule border-y border-rule">
+        {logistics.map((l) => (
+          <div class="grid gap-1 py-4 sm:grid-cols-[11rem_1fr] sm:gap-6">
+            <dt class="font-display font-semibold text-ink">{l.term}</dt>
+            <dd class="num text-slate">{l.detail}</dd>
+          </div>
+        ))}
+      </dl>
+      <a
+        href={event.mapUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="mt-4 inline-flex min-h-11 items-center gap-1.5 font-display font-semibold text-brand hover:underline"
+      >
+        <Icon name="pin" className="size-5" />
+        Open the {event.venue} in Google Maps<span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- FAQ + contact -->
+  <section class="section border-t border-rule bg-tint" aria-labelledby="faq">
+    <div class="page grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
+      <div>
+        <SectionHeading id="faq" title="Questions from companies" />
+        <div class="mt-8">
+          <FAQ items={companyFaq} />
+        </div>
+      </div>
+      <aside
+        aria-labelledby="contact"
+        class="on-dark self-start rounded-[var(--radius-tile)] bg-ink p-6 text-white sm:p-8 lg:sticky lg:top-24"
+      >
+        <h2 id="contact" class="text-2xl text-white">
+          Talk to us
+        </h2>
+        <p class="mt-3 text-mist">
+          Questions, special requests, or not sure if Industry Night is right for your team? Our
+          Industry Correspondents are happy to help.
+        </p>
+        <ul class="mt-6 space-y-1">
+          {event.contact.names.map((n) => (
+            <li class="font-display text-lg font-semibold">{n}</li>
+          ))}
+        </ul>
+        <p class="text-[0.9375rem] text-mist">{event.contact.role}</p>
+        <a
+          href={`mailto:${event.contact.email}`}
+          class="mt-4 inline-flex min-h-11 max-w-full items-center gap-2 font-display font-semibold text-accent underline underline-offset-4 hover:text-white"
+        >
+          <Icon name="mail" className="size-5" />
+          <span class="break-all">{event.contact.email}</span>
+        </a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Closing CTA -->
+  <section class="on-dark bg-ink text-white" aria-labelledby="closing">
+    <div class="page flex flex-col gap-6 py-14 lg:flex-row lg:items-center lg:justify-between lg:py-16">
+      <div>
+        <h2 id="closing" class="text-[1.9375rem] text-white sm:text-[2.4375rem]">
+          Free to exhibit. Easy to say yes.
+        </h2>
+        <p class="mt-3 max-w-xl text-lg text-mist">
+          Register with a short form and we’ll handle the rest. See you on {event.dateShort}.
+        </p>
+      </div>
+      <Button
+        href="/companies/register/"
+        variant="accent"
+        className="shrink-0 self-start lg:self-auto"
+      >
+        Register your company
+      </Button>
+    </div>
+  </section>
+</BaseLayout>
